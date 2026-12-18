@@ -1,0 +1,204 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Parameters:
+  OperatorTokenHash:
+    Type: String
+    NoEcho: true
+    AllowedPattern: '^[a-f0-9]{64}$'
+    Description: SHA256 hex of a high entropy random bearer token
+  WebOrigin:
+    Type: String
+    Description: Exact dashboard origin. Only the local Vite preview may use HTTP.
+    AllowedPattern: '^(https://[A-Za-z0-9.-]+(:[0-9]+)?|http://127[.]0[.]0[.]1:5173)$'
+Globals:
+  Function:
+    Runtime: provided.al2023
+    Handler: bootstrap
+    Architectures: [x86_64]
+    Timeout: 15
+    MemorySize: 256
+Resources:
+  Http:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+      RouteSettings:
+        'POST /ingestion/run':
+          ThrottlingBurstLimit: 1
+          ThrottlingRateLimit: 0.01
+  Data:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: PK, AttributeType: S}
+        - {AttributeName: SK, AttributeType: S}
+      KeySchema:
+        - {AttributeName: PK, KeyType: HASH}
+        - {AttributeName: SK, KeyType: RANGE}
+  DeadLetters:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+  Readings:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 90
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt DeadLetters.Arn
+        maxReceiveCount: 3
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-Api'
+      RetentionInDays: 3
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt ApiLogs.Arn
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt Readings.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:Query]
+                Resource: !GetAtt Data.Arn
+  Api:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/dist/cloud.zip
+      FunctionName: !Sub '${AWS::StackName}-Api'
+      Role: !GetAtt ApiRole.Arn
+      Environment:
+        Variables:
+          MODE: api
+          QUEUE_URL: !Ref Readings
+          TABLE: !Ref Data
+          ORIGIN: !Ref WebOrigin
+          TOKEN_HASH: !Ref OperatorTokenHash
+      Events:
+        Proxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /{proxy+}
+            Method: ANY
+            PayloadFormatVersion: '2.0'
+        Refresh:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /ingestion/run
+            Method: POST
+            PayloadFormatVersion: '2.0'
+  IngestLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-Ingest'
+      RetentionInDays: 3
+  IngestRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt IngestLogs.Arn
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt Readings.Arn
+  Ingest:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/dist/cloud.zip
+      FunctionName: !Sub '${AWS::StackName}-Ingest'
+      Role: !GetAtt IngestRole.Arn
+      Environment:
+        Variables:
+          MODE: ingest
+          QUEUE_URL: !Ref Readings
+      EventInvokeConfig:
+        MaximumRetryAttempts: 1
+        MaximumEventAgeInSeconds: 120
+      Events:
+        Timer:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: rate(30 minutes)
+            State: DISABLED
+            RetryPolicy:
+              MaximumRetryAttempts: 1
+              MaximumEventAgeInSeconds: 120
+  ProcessorLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-Processor'
+      RetentionInDays: 3
+  ProcessorRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt ProcessorLogs.Arn
+              - Effect: Allow
+                Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:GetQueueAttributes]
+                Resource: !GetAtt Readings.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem]
+                Resource: !GetAtt Data.Arn
+  Processor:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/dist/cloud.zip
+      FunctionName: !Sub '${AWS::StackName}-Processor'
+      Role: !GetAtt ProcessorRole.Arn
+      Environment:
+        Variables:
+          MODE: processor
+          TABLE: !Ref Data
+      Events:
+        Queue:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt Readings.Arn
+            BatchSize: 1
+            ScalingConfig:
+              MaximumConcurrency: 3
+

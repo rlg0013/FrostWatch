@@ -1,0 +1,53 @@
+.desk-tools, .tool-row, .tool-split {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  flex-wrap: wrap;
+}
+.desk-tools {
+  margin: 0 0 1rem;
+  padding: .65rem 1rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.desk-tools > .eyebrow { margin: 0 auto 0 0; color: var(--muted); }
+.tool-split { justify-content: space-between; }
+.tool-row .button { flex: 1 0 auto; }
+.tool-row .button[aria-pressed="true"] { background: var(--navy-900); color: white; border-color: var(--navy-900); }
+.tool-stack, .tool-card { display: grid; gap: .9rem; min-width: 0; }
+.tool-stack p, .tool-stack h3 { margin: 0; }
+.tool-stack ul { margin: .4rem 0; padding-left: 1.25rem; }
+.tool-card {
+  padding: 1rem;
+  background: #f3f8fa;
+  border: 1px solid #d3e3e7;
+  border-radius: 12px;
+  gap: .6rem;
+}
+.tool-number { font-size: 1.8rem; letter-spacing: -.04em; color: var(--navy-900); }
+.trend-plot { display: block; width: 100%; }
+.trend-point { cursor: pointer; }
+.tool-range input { width: 100%; margin: 0; accent-color: #116968; height: 32px; cursor: pointer; }
+.tool-stack textarea {
+  display: block;
+  width: 100%;
+  margin-top: .4rem;
+  padding: .75rem;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  font: inherit;
+  resize: vertical;
+}
+.report-text {
+  font: .88rem/1.6 system-ui, sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+  display: block;
+}
+@media (max-width: 600px) {
+  .desk-tools { padding: .6rem; }
+  .desk-tools > .eyebrow { display: none; }
+  .desk-tools .button { flex: 1 1 auto; padding-inline: .5rem; }
+}

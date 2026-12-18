@@ -1,0 +1,21 @@
+# Go build and test outputs
+backend/bin/
+backend/dist/
+*.exe
+*.test
+*.out
+
+# Node and frontend build outputs
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# SAM and local packaging outputs
+.aws-sam/
+
+# Local settings and secrets
+.env
+.env.*
+*.local
+.DS_Store
+Thumbs.db

@@ -32,7 +32,7 @@ export function search(places:LocalPlace[], term:string) {
   }
   return groups.flat().slice(0,16)
 }
-async function request(url:string, signal:AbortSignal) {
+export async function request(url:string, signal:AbortSignal) {
   const response = await fetch(url, {signal:AbortSignal.any([signal,AbortSignal.timeout(12000)]),
     credentials:'omit', referrerPolicy:'no-referrer', redirect:'error'})
   if (!response.ok) throw Error('Source unavailable')

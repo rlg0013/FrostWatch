@@ -53,6 +53,7 @@ export function Planner({openDesk}:{openDesk:()=>void}) {
     <header><div className="fw-wrap fw-header">
       <div className="fw-brand"><Icon name="brand" size={29}/>FrostWatch</div>
       <nav aria-label="Workspace">
+        <a href="/" className="nw-back">Night watch</a>
         <button aria-pressed={!board} onClick={()=>navigate(false)}>Planner</button>
         <button aria-pressed={board} onClick={()=>navigate(true)}><Icon name="calendar"/>Schedule <b>{jobs.length}</b></button>
       </nav>

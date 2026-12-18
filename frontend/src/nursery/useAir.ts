@@ -3,7 +3,7 @@ import type { Place } from '../planner/model'
 import { getAir } from './weather'
 import { minute, type Weather } from './model'
 
-export function useAir(place:Place) {
+export function useAir(place:Place,enabled=true) {
   const [now,tick]=useState(Date.now)
   const [version,reload]=useState(0)
   const [result,save]=useState<{place:Place;version:number;data?:Weather}>()
@@ -14,6 +14,7 @@ export function useAir(place:Place) {
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',sync)}
   },[])
   useEffect(()=>{
+    if (!enabled) return
     const abort=new AbortController()
     let timer:number
     async function load() {
@@ -34,7 +35,7 @@ export function useAir(place:Place) {
     timer=window.setTimeout(load,80)
     document.addEventListener('visibilitychange',onVisible)
     return ()=>{ abort.abort();clearTimeout(timer);document.removeEventListener('visibilitychange',onVisible) }
-  },[place,version])
+  },[place,version,enabled])
   const busy=!result || result.place!==place || result.version!==version
   return {now,busy,weather:busy?undefined:result.data,refresh:()=>reload(v=>v+1)}
 }

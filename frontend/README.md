@@ -1,5 +1,7 @@
 # FrostWatch dashboard
 
+Use the homepage switch to move between **Vegetable nursery** and [Agri transport](../docs/AGRI_TRANSPORT.md). The pickup desk at `/?view=transport` loads the Cedar WebAssembly module on demand. A build must serve the generated assets, including the WASM file. Run `npm.cmd ci` after updating dependencies. Use `npm.cmd test`, `npm.cmd run lint` and `npm.cmd run build` for verification.
+
 The default [nursery night watch](../docs/NURSERY_PILOT.md) needs the frontend and a network connection. Run `npm.cmd ci` and `npm.cmd run dev` in this folder. Its city directory is bundled locally. Weather and supplemental search use the public Open-Meteo endpoints. The planner never requests operator credentials.
 
 The [India work planner](../docs/INDIA_PLANNER.md) is at `/?view=planner`. The winter examples are at `/?view=examples`. The following setup applies to the separate Delhi operator desk at `/?view=desk`.

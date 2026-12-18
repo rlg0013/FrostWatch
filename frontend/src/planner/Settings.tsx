@@ -3,8 +3,8 @@ import { Drawer } from '../components/Drawer'
 import { directory, lookup, search, type LocalPlace } from './data'
 import { distance, placeName, profiles, type Place, type Plan } from './model'
 
-export function CityPicker({choose, close, recent, exclude=[]}: {
-  choose:(place:Place)=>void; close:()=>void; recent:Place[]; exclude?:Place[]
+export function CityPicker({choose, close, recent, exclude=[], title}: {
+  choose:(place:Place)=>void; close:()=>void; recent:Place[]; exclude?:Place[]; title?:string
 }) {
   const [places, setPlaces] = useState<LocalPlace[]>([])
   const [term, setTerm] = useState('')
@@ -37,7 +37,7 @@ export function CityPicker({choose, close, recent, exclude=[]}: {
   const list = [...new Map([...(query?[]:recent), ...local, ...extra?.rows??[]].map(p=>[p.id,p])).values()].filter(p=>!exclude.some(other=>other.id===p.id))
   return <Drawer titleId="city-title" closeLabel="Close" onClose={close}>
     <div className="drawer-body">
-      <h2 id="city-title">{exclude.length?'Add a different city to compare':'Choose a location in India'}</h2>
+      <h2 id="city-title">{title??(exclude.length?'Add a different city to compare':'Choose a location in India')}</h2>
       <input type="search" ref={input} placeholder="Search city or town" aria-label="Search city or town"
         value={term} onChange={e=>setTerm(e.target.value)} maxLength={80}
         onKeyDown={e=>{if(e.key==='Enter' && list.length && query) choose(list[0])}}/>

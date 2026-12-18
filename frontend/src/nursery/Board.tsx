@@ -5,8 +5,8 @@ import { nightLabel, stamp, summarizeChecks, type Batch, type Entry, type Site, 
 import { exportChecks } from './report'
 import { Plant } from './Watch'
 
-export function Board({reminders,site,work,ready,current,settings,handoff,add,edit,remove,check}:{
-  reminders:()=>void;site:Site;work:Work;ready:boolean;current:boolean;settings:()=>void;handoff:()=>void;add:()=>void
+export function Board({pickup,reminders,site,work,ready,current,settings,handoff,add,edit,remove,check}:{
+  pickup:(batch:Batch)=>void;reminders:()=>void;site:Site;work:Work;ready:boolean;current:boolean;settings:()=>void;handoff:()=>void;add:()=>void
   edit:(batch:Batch)=>void;remove:(batch:Batch)=>void;check:(batch:Batch)=>void
 }) {
   const {queue,covered,shortage,pending}=work
@@ -42,6 +42,7 @@ export function Board({reminders,site,work,ready,current,settings,handoff,add,ed
         <div className="nw-actions">
           {current && <button onClick={()=>check(batch)}>{entry?'Update check':'Log check'}</button>}
           {current && !entry && <button onClick={()=>edit(batch)} className="nw-link">Edit</button>}
+          {current && <button className="nw-link" onClick={()=>pickup(batch)}>Plan pickup</button>}
           {current && <button className="nw-link" onClick={()=>remove(batch)}>Archive</button>}
         </div>
       </div>)}</div>
@@ -56,7 +57,8 @@ export function Board({reminders,site,work,ready,current,settings,handoff,add,ed
   </section>
 }
 
-export function Log({entries,now,outcome,back}:{entries:Entry[];now:number;outcome:(e:Entry)=>void;back:()=>void}) {
+export function Log({entries,now,outcome,back,pickup,eligible}:{
+  pickup:(entry:Entry)=>void;eligible:(entry:Entry)=>boolean;entries:Entry[];now:number;outcome:(e:Entry)=>void;back:()=>void}) {
   const [filter,setFilter]=useState(false)
   const summary=summarizeChecks(entries)
   function download() {
@@ -85,8 +87,9 @@ export function Log({entries,now,outcome,back}:{entries:Entry[];now:number;outco
         <div><b>{entry.covered}/{entry.batch.trays} sheltered</b><small>{stamp(entry.at)} IST</small></div>
         <div><b>{entry.measured==null?'No tray reading':entry.measured+'°C at tray height'}</b>
           <small>{entry.outsideLow==null?'Forecast unavailable':'Forecast low at check '+entry.outsideLow+'°C'}</small></div>
-        <div>{open(entry)?<button onClick={()=>outcome(entry)}>{entry.held==null?'Record outcome':entry.held+' held · Edit'}</button>
-          :<small>Outcome after 08:00 IST</small>}</div>
+        <div className="nw-actions">{open(entry)?<button onClick={()=>outcome(entry)}>{entry.held==null?'Record outcome':entry.held+' held · Edit'}</button>
+          :<small>Outcome after 08:00 IST</small>}
+          {eligible(entry) && <button className="nw-link" onClick={()=>pickup(entry)}>Plan pickup →</button>}</div>
       </div>)}
     </>}
   </section>

@@ -1,6 +1,6 @@
 # FrostWatch
 
-FrostWatch helps vegetable nurseries in India decide which seedling batches to check on cold nights and how to allocate limited covered space.
+FrostWatch connects two decisions on a winter shift in India. A nursery supervisor checks seedlings overnight and records how many trays to hold in the morning. A transport dispatcher uses that count and checks forecast visibility at the expected time of each stop before drafting a pickup sheet.
 
 ### Try the [nursery night watch](http://127.0.0.1:5173/)
 
@@ -8,10 +8,19 @@ FrostWatch helps vegetable nurseries in India decide which seedling batches to c
 2. Choose a crop and enter your batch name and tray count. Set the covered capacity and preparation time under **Shelter & timing**.
 3. Compare three nights, inspect the queue and verify conditions at tray height. Record actual sheltered trays and a thermometer reading. Copy a crew handoff or download reminders for the selected night.
 4. After 08:00 IST, open **Check log** to record dispatch holds and export checks. Data remains in this browser.
+5. Choose **Plan pickup** beside the matching batch, or switch to **Agri transport** on the homepage. Both views share the pickup town and the same inspection record.
 
 See [research, operating instructions and commercial pilot plan](docs/NURSERY_PILOT.md). The review temperatures are prompts for inspecting young transplants. FrostWatch cannot diagnose frost damage. The current free weather service is limited to noncommercial use.
 
 Run `npm.cmd ci` and `npm.cmd run dev` from `frontend` for a local frontend. Internet access is needed for the weather feed. No operator token or AWS account is required for the nursery.
+
+### Try the [seedling pickup desk](http://127.0.0.1:5173/?view=transport)
+
+Choose a drop-off town and the expected travel time. Optionally add a checkpoint with its own arrival offset. Select an hourly pickup and compare the forecast at each town. A driver-reported fog hold overrides a favourable forecast until rechecked for that collection day.
+
+Enter the vehicle's tray capacity. FrostWatch excludes held trays and shows how many will need another load. If collecting from an external supplier, use their actual confirmed count and reference. The **AWS Cedar** panel explains whether the dispatcher can draft a pickup sheet. The policy engine runs locally. No cloud login or paid resources are needed for these two workflows.
+
+See [transport research, handoff rules and demo notes](docs/AGRI_TRANSPORT.md). Each sheet is a planning snapshot. It does not book a vehicle, reserve inventory or authorize travel.
 
 ### Other tools · [India work planner](http://127.0.0.1:5173/?view=planner)
 

@@ -9,6 +9,8 @@ import { BatchForm, CapacityForm, CheckForm, Handoff, Method, OutcomeForm, Panel
 import { Board, Log } from './Board'
 import { References, Watch } from './Watch'
 import './nursery.css'
+import { Transport } from '../transport/Transport'
+import { pickupMorning } from '../transport/model'
 
 type Modal='reminders'|'location'|'settings'|'handoff'|'method'|
   {kind:'batch';crop:Crop;batch?:Batch} | {kind:'archive';batch:Batch} | {kind:'check';batch:Batch;start:number} | {kind:'outcome';entry:Entry}
@@ -17,12 +19,14 @@ export function Nursery() {
   const [state,set]=useState(loadBook)
   const [failed,warn]=useState(false)
   const [log,showLog]=useState(false)
+  const [transport,setTransport]=useState(()=>new URLSearchParams(location.search).get('view')==='transport')
+  const [loadId,focusLoad]=useState<string>()
   const [selected,select]=useState<number>()
   const [modal,open]=useState<Modal|null>(null)
   const {book,blocked}=state
   const {sites,entries}=book
   const site=sites[0], place=site.place
-  const {now,weather,busy,refresh}=useAir(place)
+  const {now,weather,busy,refresh}=useAir(place,!transport)
   const due=entries.filter(e=>e.held==null && e.start+14*hour<=now).length
   const nights=[0,1,2].map(i=>nightAt(now,i))
   const start=selected && nights.includes(selected)?selected:nights[0]
@@ -39,19 +43,52 @@ export function Nursery() {
   const saveEntry=(entry:Entry)=>save({...book,entries:[entry,...entries.filter(e=>e.start!==entry.start||e.batch.id!==entry.batch.id)]})
   const add=(crop:Crop)=>open({kind:'batch',crop})
   const references=night && <References site={site} night={night} add={add} method={()=>open('method')}/>
-  const tabs=(on:boolean)=>{showLog(on);window.scrollTo({top:0,behavior:'instant'})}
+  function navigate(freight:boolean,showChecks=false) {
+    const url=new URL(location.href)
+    if (freight) url.searchParams.set('view','transport')
+    else url.searchParams.delete('view')
+    history.replaceState(null,'',url)
+    setTransport(freight)
+    showLog(showChecks)
+    window.scrollTo({top:0,behavior:'instant'})
+  }
+  const tabs=(on:boolean)=>navigate(false,on)
+  function pickup(batch:Batch,entry?:Entry) {
+    if (entry && entry.place.id!==place.id) save(switchSite(book,entry.place))
+    focusLoad(batch.id)
+    navigate(true)
+  }
   return <div className="planner nursery">
     <header><div className="nw-wrap nw-header">
       <div className="nw-brand"><Icon name="brand" size={29}/>FrostWatch</div>
-      <nav aria-label="Nursery">
-        <button aria-pressed={!log} onClick={()=>tabs(false)}>Night watch</button>
+      <nav aria-label="Nursery log">
+        <button aria-pressed={!log && !transport} onClick={()=>tabs(false)}>Night watch</button>
         <button aria-pressed={log} onClick={()=>tabs(true)}>Check log</button>
       </nav>
       <a href="?view=planner">Work planner ↗</a>
     </div></header>
     <main className="nw-wrap">
+      <nav className="industry-switch" aria-label="Industry">
+        <button aria-label="Vegetable nursery" aria-pressed={!transport} onClick={()=>tabs(false)}>
+          <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <path d="M12 21v-8C12 5 7 4 2 4c0 6 2 10 10 10m0 2C12 9 16 8 22 8c0 6-3 9-10 9M6 21h12"/>
+          </svg>
+          <span>Vegetable nursery<small>Overnight tray checks</small></span>
+        </button>
+        <span aria-hidden="true">→</span>
+        <button aria-label="Agri transport" aria-pressed={transport} onClick={()=>navigate(true)}>
+          <svg width="26" height="25" viewBox="0 0 26 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5 17H2V5h13v12H9m6-8h5l4 5v3h-2m-4 0h-3"/><circle cx="7" cy="18" r="2.5"/><circle cx="20" cy="18" r="2.5"/>
+          </svg>
+          <span>Agri transport<small>Morning pickup & fog</small></span>
+        </button>
+      </nav>
       {(failed||blocked) && <p className="nw-warning" role="alert">Browser storage unavailable or unreadable. Changes here will be lost when you leave. Export checks before closing.</p>}
-      {log?<Log entries={entries} now={now} back={()=>tabs(false)} outcome={entry=>open({kind:'outcome',entry})}/>:<>
+      {transport?<Transport key={place.id+'-'+pickupMorning(now)} site={site} entries={entries} now={now}
+        batchId={loadId} select={focusLoad}
+        changeOrigin={()=>open('location')} log={()=>tabs(true)} watch={()=>tabs(false)}/>:
+      log?<Log pickup={e=>pickup(e.batch,e)} eligible={e=>e.start+14*hour===pickupMorning(now) &&
+        !!sites.find(s=>s.place.id===e.place.id)?.batches.some(b=>b.id===e.batch.id)} entries={entries} now={now} back={()=>tabs(false)} outcome={entry=>open({kind:'outcome',entry})}/>:<>
         <div className="nw-split nw-intro">
           <div><h1>Vegetable nursery night watch</h1>
             <p>Plan cold checks and covered space for seedling trays.</p></div>
@@ -63,7 +100,7 @@ export function Nursery() {
           <b>{due} {due===1?'batch is':'batches are'} awaiting a morning dispatch record across your locations.</b>
           <button onClick={()=>tabs(true)}>Review outcomes</button>
         </div>}
-        <div className="nw-nights"  aria-label="Forecast nights">
+        <div className="nw-nights" aria-label="Forecast nights">
           {nights.map((n,i)=>{
             const result=outlook(weather,now,n)
             return <button key={n} aria-pressed={start===n} onClick={()=>select(n)}>
@@ -83,7 +120,7 @@ export function Nursery() {
           <button onClick={refresh} disabled={busy} className="nw-link"><Icon name="refresh" size={15}/>Refresh</button>
         </div>
         {!site.batches.length && references}
-        <Board reminders={()=>open('reminders')} work={work} site={site} current={viewingCurrent} ready={!!night}
+        <Board pickup={pickup} reminders={()=>open('reminders')} work={work} site={site} current={viewingCurrent} ready={!!night}
           settings={()=>open('settings')} handoff={()=>open('handoff')} add={()=>add('Capsicum')}
           remove={batch=>open({kind:'archive',batch})} check={batch=>open({kind:'check',batch,start})}
           edit={batch=>open({kind:'batch',crop:batch.crop,batch})}/>
@@ -99,7 +136,7 @@ export function Nursery() {
       <span>Saved on this browser · Refreshes every 15 min while visible</span>
     </footer>
     {modal==='location' && <CityPicker recent={sites.map(s=>s.place)} close={close}
-      choose={p=>{select(undefined);save(switchSite(book,p))}}/>}
+      choose={p=>{select(undefined);focusLoad(undefined);save(switchSite(book,p))}}/>}
     {modal==='method' && <Method close={close}/>}
     {modal==='settings' && <CapacityForm site={site} close={close} save={saveSite}/>}
     {modal==='reminders' && (night?<ReminderForm night={night} site={site} work={work} close={close}/>:

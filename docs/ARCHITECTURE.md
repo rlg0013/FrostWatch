@@ -1,5 +1,11 @@
 # FrostWatch architecture
 
+## Nursery and transport
+
+The homepage has two linked browser workflows. The [nursery](NURSERY_PILOT.md) stores batches, overnight checks and inspection outcomes locally. The [transport desk](AGRI_TRANSPORT.md) reads the matching inspection, calls Open-Meteo for the selected locations and evaluates pickup-sheet requests locally with the open-source AWS Cedar engine. The customer data and policies in these views are separate from the deployed shuttle API.
+
+## Delhi shuttle service
+
 On 18 December 2026 the Go backend was deployed to AWS Sydney and verified from a locally served production dashboard. The scheduler remained disabled. The dashboard has no public hosting.
 
 ## Design boundaries

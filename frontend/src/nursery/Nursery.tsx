@@ -5,13 +5,13 @@ import { hour, placeName, time } from '../planner/model'
 import { allocate, nightAt, nightLabel, nightStart, outlook, type Batch, type Crop, type Entry, type Site } from './model'
 import { loadBook, saveBook, switchSite, type Book } from './store'
 import { useAir } from './useAir'
-import { BatchForm, CapacityForm, CheckForm, Handoff, Method, OutcomeForm, Panel } from './Forms'
+import { BatchForm, CapacityForm, CheckForm, Handoff, Method, OutcomeForm, Panel, ReminderForm } from './Forms'
 import { Board, Log } from './Board'
-import { Watch } from './Watch'
+import { References, Watch } from './Watch'
 import './nursery.css'
 
-type Modal='location'|'settings'|'handoff'|'method'|
-  {kind:'batch';crop:Crop;batch?:Batch} | {kind:'archive'|'check';batch:Batch} | {kind:'outcome';entry:Entry}
+type Modal='reminders'|'location'|'settings'|'handoff'|'method'|
+  {kind:'batch';crop:Crop;batch?:Batch} | {kind:'archive';batch:Batch} | {kind:'check';batch:Batch;start:number} | {kind:'outcome';entry:Entry}
 
 export function Nursery() {
   const [state,set]=useState(loadBook)
@@ -23,6 +23,7 @@ export function Nursery() {
   const {sites,entries}=book
   const site=sites[0], place=site.place
   const {now,weather,busy,refresh}=useAir(place)
+  const due=entries.filter(e=>e.held==null && e.start+14*hour<=now).length
   const nights=[0,1,2].map(i=>nightAt(now,i))
   const start=selected && nights.includes(selected)?selected:nights[0]
   const viewingCurrent=start===nights[0]
@@ -37,6 +38,7 @@ export function Nursery() {
   const saveSite=(s:Site)=>save({...book,sites:[s,...sites.slice(1)]})
   const saveEntry=(entry:Entry)=>save({...book,entries:[entry,...entries.filter(e=>e.start!==entry.start||e.batch.id!==entry.batch.id)]})
   const add=(crop:Crop)=>open({kind:'batch',crop})
+  const references=night && <References site={site} night={night} add={add} method={()=>open('method')}/>
   const tabs=(on:boolean)=>{showLog(on);window.scrollTo({top:0,behavior:'instant'})}
   return <div className="planner nursery">
     <header><div className="nw-wrap nw-header">
@@ -57,7 +59,11 @@ export function Nursery() {
             <Icon name="pin" size={20}/><span>{placeName(place)}<small>Change town or city</small></span><Icon name="arrow"/>
           </button>
         </div>
-        <div className="nw-nights" aria-label="Forecast nights">
+        {due>0 && <div className="nw-split nw-due">
+          <b>{due} {due===1?'batch is':'batches are'} awaiting a morning dispatch record across your locations.</b>
+          <button onClick={()=>tabs(true)}>Review outcomes</button>
+        </div>}
+        <div className="nw-nights"  aria-label="Forecast nights">
           {nights.map((n,i)=>{
             const result=outlook(weather,now,n)
             return <button key={n} aria-pressed={start===n} onClick={()=>select(n)}>
@@ -66,7 +72,7 @@ export function Nursery() {
             </button>
           })}
         </div>
-        {night && weather?<Watch key={start} site={site} night={night} work={work} add={add} method={()=>open('method')}/>:
+        {night && weather?<Watch key={start} site={site} night={night} work={work}/>:
           <section className="nw-card nw-empty" role="status">
             <h2>{busy?'Checking outdoor temperatures…':'No complete forecast for this night'}</h2>
             <p>{busy?'Loading hourly air temperatures near '+place.name+'.':'Verify temperatures at the nursery. You can still record checks. Forecast-based assignments are paused.'}</p>
@@ -76,10 +82,12 @@ export function Nursery() {
             Open-Meteo outdoor estimate · {site.lead} min preparation · Verify at tray height</small>
           <button onClick={refresh} disabled={busy} className="nw-link"><Icon name="refresh" size={15}/>Refresh</button>
         </div>
-        <Board work={work} site={site} current={viewingCurrent} ready={!!night}
+        {!site.batches.length && references}
+        <Board reminders={()=>open('reminders')} work={work} site={site} current={viewingCurrent} ready={!!night}
           settings={()=>open('settings')} handoff={()=>open('handoff')} add={()=>add('Capsicum')}
-          remove={batch=>open({kind:'archive',batch})} check={batch=>open({kind:'check',batch})}
+          remove={batch=>open({kind:'archive',batch})} check={batch=>open({kind:'check',batch,start})}
           edit={batch=>open({kind:'batch',crop:batch.crop,batch})}/>
+        {site.batches.length>0 && references}
         <div className="nw-info">
           <p>Checks use {place.name} outdoor air estimates from 18:00 to 08:00 IST. Tray temperatures can differ. Check <a href="https://agromet.imd.gov.in/" target="_blank" rel="noreferrer">local IMD advice</a> before acting.</p>
           <button className="nw-link" onClick={()=>open('method')}>Sources & assumptions</button>
@@ -94,15 +102,18 @@ export function Nursery() {
       choose={p=>{select(undefined);save(switchSite(book,p))}}/>}
     {modal==='method' && <Method close={close}/>}
     {modal==='settings' && <CapacityForm site={site} close={close} save={saveSite}/>}
+    {modal==='reminders' && (night?<ReminderForm night={night} site={site} work={work} close={close}/>:
+      <Panel title="Reminders paused" close={close}>A complete forecast is required.</Panel>)}
     {modal==='handoff' && (night?<Handoff night={night} site={site} work={work} close={close}/>:
       <Panel title="Handoff paused" close={close}>Waiting for a complete forecast.</Panel>)}
     {modal && typeof modal==='object' && modal.kind==='batch' &&
       <BatchForm initial={modal.batch} crop={modal.crop} site={site} close={close} save={batch=>
         saveSite({...site,batches:[...site.batches.filter(b=>b.id!==batch.id),batch]})}/>}
     {modal && typeof modal==='object' && modal.kind==='check' &&
+      (modal.start!==start?<Panel title="Night ended" close={close}>This check was not saved. Review the new night before logging a reading.</Panel>:
       <CheckForm start={start} site={site} batch={modal.batch} night={night} close={close}
         entry={work.queue.find(r=>r.batch.id===modal.batch.id)?.entry}
-        save={entry=>{if(nightStart(entry.at)===entry.start) saveEntry(entry);else close()}}/>}
+        save={entry=>{if(nightStart(entry.at)===entry.start) saveEntry(entry);else refresh()}}/>)}
     {modal && typeof modal==='object' && modal.kind==='outcome' &&
       <OutcomeForm entry={modal.entry} save={saveEntry} close={close}/>}
     {modal && typeof modal==='object' && modal.kind==='archive' &&

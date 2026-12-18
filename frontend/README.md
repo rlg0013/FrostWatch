@@ -1,8 +1,8 @@
 # FrostWatch dashboard
 
-The default [India planner](../docs/INDIA_PLANNER.md) needs the frontend and a network connection. Run `npm.cmd ci` and `npm.cmd run dev` in this folder. Its city directory is bundled locally. Weather and supplemental search use the public Open-Meteo endpoints. The planner never requests operator credentials.
+The default [nursery night watch](../docs/NURSERY_PILOT.md) needs the frontend and a network connection. Run `npm.cmd ci` and `npm.cmd run dev` in this folder. Its city directory is bundled locally. Weather and supplemental search use the public Open-Meteo endpoints. The planner never requests operator credentials.
 
-The winter examples are at `/?view=examples`. The following setup applies to the separate Delhi operator desk at `/?view=desk`.
+The [India work planner](../docs/INDIA_PLANNER.md) is at `/?view=planner`. The winter examples are at `/?view=examples`. The following setup applies to the separate Delhi operator desk at `/?view=desk`.
 
 Follow the [Windows setup](../README.md#local-setup-from-a-clean-clone-on-windows) to start the Go API and dashboard. The development server listens on `127.0.0.1:5173`.
 

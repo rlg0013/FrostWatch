@@ -5,8 +5,8 @@ import { nightLabel, stamp, summarizeChecks, type Batch, type Entry, type Site, 
 import { exportChecks } from './report'
 import { Plant } from './Watch'
 
-export function Board({site,work,ready,current,settings,handoff,add,edit,remove,check}:{
-  site:Site;work:Work;ready:boolean;current:boolean;settings:()=>void;handoff:()=>void;add:()=>void
+export function Board({reminders,site,work,ready,current,settings,handoff,add,edit,remove,check}:{
+  reminders:()=>void;site:Site;work:Work;ready:boolean;current:boolean;settings:()=>void;handoff:()=>void;add:()=>void
   edit:(batch:Batch)=>void;remove:(batch:Batch)=>void;check:(batch:Batch)=>void
 }) {
   const {queue,covered,shortage,pending}=work
@@ -14,7 +14,7 @@ export function Board({site,work,ready,current,settings,handoff,add,edit,remove,
   const trays=site.batches.reduce((sum,b)=>sum+b.trays,0)
   return <section className="nw-card">
     <div className="nw-split">
-      <div><h2>My nursery</h2><p>{site.place.name} · {queue.length} active batches · {trays} trays</p></div>
+      <div><h2>My nursery</h2><p>{site.place.name} · {queue.length} active {queue.length===1?'batch':'batches'} · {trays} trays</p></div>
       <div className="nw-actions">
         <button onClick={settings}><Icon name="tune"/>Shelter & timing</button>
         <button onClick={add} className="nw-primary"><Icon name="plus"/>Add batch</button>
@@ -28,26 +28,29 @@ export function Board({site,work,ready,current,settings,handoff,add,edit,remove,
         <div>Flagged & unsheltered<b>{ready?pending+' trays':'Unknown'}</b></div>
         <div>Space shortfall<b className={shortage?'nw-attn':''}>{shortage==null?'Unknown':shortage+' trays'}</b></div>
       </div>
-      {capacity==null && <p className="nw-warning">Enter covered space in Shelter & timing to calculate the shortfall.</p>}
+      {ready && capacity==null && <p className="nw-warning">Enter covered space in Shelter & timing to calculate the shortfall.</p>}
       {capacity!=null && covered>capacity && <p className="nw-warning">Logged trays exceed capacity. Verify the count and available space.</p>}
       {shortage!=null && shortage>0 && <p className="nw-warning">Confirm backup space for {shortage} more trays with the nursery supervisor.</p>}
       <div>{queue.map(({batch,entry,review,loggedCold,remaining,suggested})=><div className="nw-row" key={batch.id}>
         <div className="nw-crop-title"><Plant crop={batch.crop}/><span><b>{batch.label}</b><small>{batch.crop} · {batch.trays} trays · below {batch.target}°C</small></span></div>
-        <div><b className={loggedCold||review?'nw-attn':''}>{loggedCold?'Recheck at tray height':!ready?'Forecast unavailable':review?.label??'No dip forecast'}</b>
+        <div><b className={loggedCold||review?'nw-attn':''}>{loggedCold?'Recheck at tray height':entry && review?'Checked · monitor':!ready?'Forecast unavailable':review?.label??'No dip forecast'}</b>
           <small>{entry?'Logged '+time(entry.at)+' · '+entry.covered+' sheltered'+(entry.measured!=null?' · '+entry.measured+'°C':''):
             review?'Below limit at '+time(review.first.at):'No check logged'}</small></div>
         <div><b>{!ready?'Check locally':remaining===0?(entry?.covered===batch.trays?'All sheltered':'Monitor'):
-          suggested==null?'Verify space':'Reserve '+suggested+' more'}</b>
-          <small>{remaining>0?remaining+' to shelter':entry?'Check recorded':'No allocation'}</small></div>
+          suggested==null?'Verify space':suggested===0?'No space left':'Reserve '+suggested+' more'}</b>
+          <small>{remaining>0 && ready?remaining+' to shelter':entry?'Check recorded':'No allocation'}</small></div>
         <div className="nw-actions">
           {current && <button onClick={()=>check(batch)}>{entry?'Update check':'Log check'}</button>}
-          {!entry && <button onClick={()=>edit(batch)} className="nw-link">Edit</button>}
-          <button className="nw-link" onClick={()=>remove(batch)}>Archive</button>
+          {current && !entry && <button onClick={()=>edit(batch)} className="nw-link">Edit</button>}
+          {current && <button className="nw-link" onClick={()=>remove(batch)}>Archive</button>}
         </div>
       </div>)}</div>
       <div className="nw-split nw-board-foot">
         <small>{current?'Check the actual tray temperature before acting.':'Planning ahead. Check logging opens on the day of this night shift.'} Suggested spaces are provisional.</small>
-        <button disabled={!ready} className="nw-primary" onClick={handoff}>Crew handoff</button>
+        <div className="nw-actions">
+          <button disabled={!ready} onClick={reminders}><Icon name="calendar"/>Shift reminders</button>
+          <button disabled={!ready} className="nw-primary" onClick={handoff}>Crew handoff</button>
+        </div>
       </div>
     </>}
   </section>

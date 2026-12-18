@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Drawer } from '../components/Drawer'
 import { hour, time } from '../planner/model'
-import { crops, targets, nightLabel, type Batch, type Site, type Night, type Entry, type Work, type Crop } from './model'
+import { crops, targets, nightLabel, stamp, type Batch, type Site, type Night, type Entry, type Work, type Crop } from './model'
+import { reminders, shiftCalendar } from './reminders'
 import { handoff, type Language } from './report'
 
 type Close={close:()=>void}
@@ -120,5 +121,28 @@ export function Method({close}:Close) {
     <p>A low thermometer reading entered for the night goes first. Next come the earliest forecast dips, then higher thresholds and batch names. Recorded sheltered trays use space first. Suggested spaces are provisional. Verify availability with staff.</p>
     <p>Consult <a href="https://agromet.imd.gov.in/" target="_blank" rel="noreferrer">IMD agricultural advice</a> and your local horticulturist before taking action. See <a href="https://epubs.icar.org.in/index.php/IndHort/article/view/142819" target="_blank" rel="noreferrer">ICAR’s nursery research</a>.</p>
     <small>Your batches and checks stay in this browser. Forecasts refresh about every 15 minutes while visible. No alerts are sent when the page is closed.</small>
+  </Panel>
+}
+
+export function ReminderForm({site,night,work,close}:Close & {site:Site;night:Night;work:Work}) {
+  const list=reminders(night,work)
+  function download() {
+    const text=shiftCalendar(site,night,work)
+    const href=URL.createObjectURL(new Blob([text],{type:'text/calendar;charset=utf-8'}))
+    const link=document.createElement('a')
+    link.download='nursery-'+site.place.id+'-'+night.start+'.ics'
+    link.href=href
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(href),5000)
+  }
+  return <Panel title="Shift reminders" close={close}>
+    <p>{site.place.name} · {nightLabel(night.start)} IST</p>
+    {!list.length && <p>No future reminders for this night.</p>}
+    {list.map(r=><div key={r.at+r.title}>
+      <strong>{stamp(r.at)} · {r.title}</strong>
+      <p style={{whiteSpace:'pre-line'}}>{r.details}</p>
+    </div>)}
+    <small>Checks due now are excluded. Open the file in your calendar and confirm alerts are enabled. Imported times will not follow forecast changes.</small>
+    <button disabled={!list.length} className="nw-primary" onClick={download}>Download calendar</button>
   </Panel>
 }

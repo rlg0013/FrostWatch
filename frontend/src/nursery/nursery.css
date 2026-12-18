@@ -47,6 +47,7 @@
 .nw-tag {display:inline-flex;align-items:center;gap:8px;text-transform:uppercase;font-size:.72rem;font-weight:700;letter-spacing:.12em;color:#ffdb99}
 .nw-tag:before {content:'';width:7px;height:7px;background:#ffcb78;border-radius:50%}
 .nw-hero h2 {font-size:clamp(1.85rem,3.4vw,2.58rem);letter-spacing:-.04em;line-height:1.15;margin:8px 0 10px;overflow-wrap:anywhere}
+.nw-call small {color:#c4e5de;display:block;margin-top:4px}
 .nw-hero p {color:#d9eae5;overflow-wrap:anywhere}
 .nw-low {margin-top:19px;gap:14px}
 .nw-low b {letter-spacing:-.04em;font-size:1.9rem;color:#a9f9db;font-weight:600}
@@ -69,7 +70,7 @@
 .nw-axis span {position:absolute;transform:translateX(-50%)}
 .nw-curve small {color:#d5e6e2;font-size:.79rem}
 .nw-curve i {display:inline-block;width:22px;border-top:2px dashed #ffcb78;vertical-align:middle;margin-right:5px}
-.nursery main .nw-ref {background:none;padding:0;border:0;box-shadow:none;margin-top:22px}
+.nursery main .nw-ref {background:none;padding:0;border:0;box-shadow:none;margin:14px 0 20px}
 .nw-ref p {font-size:.88rem;margin:0 0 12px}
 .nw-crops,.nw-stats {grid-template-columns:repeat(4,minmax(0,1fr))}
 .nursery .nw-crops button {position:relative;justify-content:start;padding:16px;text-align:left;gap:14px;border-radius:15px}
@@ -153,3 +154,7 @@
   .nw-stats b {font-size:1rem}
   .planner .fw-header nav {flex-wrap:wrap}
 }
+
+.nw-due {padding:12px 15px;border:1px solid #c9e4d4;color:#124e41;background:#e6f7ed;margin-bottom:15px;border-radius:13px}
+.nw-board-foot small {max-width:58%}
+@media(max-width:880px){.nw-board-foot small{max-width:none}}

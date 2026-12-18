@@ -32,7 +32,7 @@ function Curve({night,threshold}:{night:Night;threshold:number}) {
   const max=Math.max(threshold,...points.map(p=>p.temp))+1
   const min=Math.min(threshold,low.temp)-1
   const y=(value:number)=>9+110*(max-value)/(max-min)
-  const x=(i:number)=>20+460*i/Math.max(1,points.length-1)
+  const x=(i:number)=>20+460*(points[i].at-points[0].at)/(night.end-points[0].at)
   const line=points.map((p,i)=>x(i)+','+y(p.temp)).join(' ')
   return <div className="nw-curve">
     <div><strong>Outdoor temperature</strong><span>{focus===low?'Low · ':''}{time(focus.at)}　{focus.temp}°C</span></div>
@@ -57,36 +57,41 @@ function Curve({night,threshold}:{night:Night;threshold:number}) {
   </div>
 }
 
-export function Watch({site,night,work,add,method}:{
-  site:Site;night:Night;work:Work;add:(crop:Crop)=>void;method:()=>void
+export function Watch({site,night,work}:{
+  site:Site;night:Night;work:Work
 }) {
-  const refs=crops.map(crop=>({crop,review:reviewTime(night,targets[crop],site.lead)}))
-  const first=work.queue[0]
+  const first=work.queue.find(r=>r.needsCheck && (r.loggedCold || !r.entry))??work.queue[0]
+  const logged=!!first?.entry && !first.loggedCold && !!first.review
   const target=first?.batch.target??targets.Capsicum
-  const review=first?first.review:refs[0].review
+  const review=first?first.review:reviewTime(night,target,site.lead)
   const current=night.now>=night.start
-  const title=first?.loggedCold?'Recheck '+first.batch.label:review?
+  const title=logged?'Checks recorded':first?.loggedCold?'Recheck '+first.batch.label:review?
     (review.urgent?'Check now':'Check by '+time(review.by)):'No dip below '+target+'°C'
   const focus=first?(first.batch.label+' · '+first.batch.crop):'Capsicum & cucumber'
-  return <>
-    <section className="nw-hero">
+  return <section className="nw-hero">
       <div className="nw-call" aria-live="polite">
-        <span className="nw-tag">{night.low.temp<=0?'Freezing air forecast':first?.loggedCold?'Low tray reading':review?'First tray check':'Temperature watch'}</span>
+        <span className="nw-tag">{night.low.temp<=0?'Freezing air forecast':first?.loggedCold?'Low tray reading':logged?'Keep monitoring':review?'First tray check':'Temperature watch'}</span>
         <h2>{title}</h2>
-        <p>{first?.loggedCold?'Logged at '+first.entry?.measured+'°C, below the '+target+'°C review point.':
+        <p>{logged?'Watch '+focus+'. Outdoor readings below '+target+'°C still call for local verification.':first?.loggedCold?'Logged at '+first.entry?.measured+'°C, below the '+target+'°C review point.':
           review?focus+' · '+review.first.temp+'°C '+(current && review.first===night.points[0]?'outdoors now':'at '+time(review.first.at))+' is below '+target+'°C.':
           'The forecast stays at or above the highest review point. Verify conditions at tray height.'}</p>
+        {review && !review.urgent && !first?.loggedCold && !logged && <small>Prepare by {stamp(review.by)} IST · {site.lead} min lead</small>}
         <div className="nw-low"><b>{night.low.temp}°C</b><span>{current?'Remaining low':'Night low'}<strong>{stamp(night.low.at)} IST</strong></span></div>
       </div>
       <Curve night={night} threshold={target}/>
     </section>
-    <section className="nw-ref">
-      <div className="nw-split"><h2>Seedling checks</h2><button className="nw-link" onClick={method}>How this works</button></div>
+}
+
+export function References({site,night,add,method}:{
+  site:Site;night:Night;add:(crop:Crop)=>void;method:()=>void
+}) {
+  const refs=crops.map(crop=>({crop,review:reviewTime(night,targets[crop],site.lead)}))
+  return <section className="nw-ref">
+      <div className="nw-split"><h2>{site.batches.length?'Reference ranges for new batches':'Seedling checks'}</h2><button className="nw-link" onClick={method}>How this works</button></div>
       <p>For young plants after emergence. Select a crop to add a batch.</p>
       <div className="nw-crops">{refs.map(({crop,review})=><button key={crop} onClick={()=>add(crop)} aria-label={'Add '+crop+' batch'}>
         <Plant crop={crop}/><span><b>{crop}</b><small>Below {targets[crop]}°C</small>
           <strong className={review?'nw-attn':''}>{review?.label??'No dip forecast'}</strong></span><i>+</i>
       </button>)}</div>
     </section>
-  </>
 }

@@ -25,7 +25,6 @@ export function nightStart(now:number) {
 }
 export const nightLabel = (start:number) => date(start)+' – '+date(start+14*hour)
 export const stamp = (ms:number) => date(ms)+' · '+time(ms)
-export const nightKey = (start:number,id:string) => String(start)+'-'+id
 export const nightAt = (now:number,index:number) => nightStart(now)+index*day
 
 export function outlook(weather:Weather|undefined,now:number,start:number):Night|null {

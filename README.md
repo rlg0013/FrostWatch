@@ -1,8 +1,19 @@
 # FrostWatch
 
-FrostWatch helps outdoor teams in India choose when to schedule a delivery run, a site visit or an event. The planner uses current weather estimates and hourly forecasts. The Delhi shuttle desk and winter examples have separate entry points.
+FrostWatch helps vegetable nurseries in India decide which seedling batches to check on cold nights and how to allocate limited covered space.
 
-### Try the [India planner](http://127.0.0.1:5173/)
+### Try the [nursery night watch](http://127.0.0.1:5173/)
+
+1. Select the nearest town. The first visit opens Ludhiana, Punjab, using real outdoor air estimates. You can explore without adding any inventory.
+2. Choose a crop and enter your batch name and tray count. Set the covered capacity and preparation time under **Shelter & timing**.
+3. Compare three nights, inspect the queue and verify conditions at tray height. Record actual sheltered trays and a thermometer reading. Copy a crew handoff or download reminders for the selected night.
+4. After 08:00 IST, open **Check log** to record dispatch holds and export checks. Data remains in this browser.
+
+See [research, operating instructions and commercial pilot plan](docs/NURSERY_PILOT.md). The review temperatures are prompts for inspecting young transplants. FrostWatch cannot diagnose frost damage. The current free weather service is limited to noncommercial use.
+
+Run `npm.cmd ci` and `npm.cmd run dev` from `frontend` for a local frontend. Internet access is needed for the weather feed. No operator token or AWS account is required for the nursery.
+
+### Other tools · [India work planner](http://127.0.0.1:5173/?view=planner)
 
 1. Search by city or town, choose an activity, set the duration and working hours, and adjust the example limits to your own rules.
 2. Inspect the first matching time or pick another start on the chart. **Add city** compares up to four places for a common window. Results cover city points and cannot assess a whole route.

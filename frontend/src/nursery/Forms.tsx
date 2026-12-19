@@ -112,7 +112,7 @@ export function Handoff({site,night,work,close}:Close & {site:Site;night:Night;w
 }
 
 export function Method({close}:Close) {
-  return <Panel title="How to read this watch" close={close}>
+  return <Panel title="How FrostWatch works" close={close}>
     <h3>What the temperature means</h3>
     <p>For emerged vegetable transplants, the night growing ranges in <a href="https://rlbcau.ac.in/pdf/compendium.pdf#page=93" target="_blank" rel="noreferrer">RLB Central Agricultural University’s nursery manual, table 4.3</a> start at 10°C for tomato and brinjal, 12°C for sweet pepper and cucurbits. Cucumber uses the cucurbit range. These are prompts to inspect the plants. Duration of exposure matters.</p>
     <p>Open-Meteo estimates air temperature two metres above ground near the selected town. Trays, sheltered beds and low areas can differ. A cold reading alone cannot confirm frost, damage or the effectiveness of covers.</p>
@@ -120,6 +120,9 @@ export function Method({close}:Close) {
     <p>Each night runs from 18:00 through 08:00 IST. During the night we check the current estimate and remaining hourly points. The suggested check time is the first point below the review temperature minus your preparation time.</p>
     <p>A low thermometer reading entered for the night goes first. Next come the earliest forecast dips, then higher thresholds and batch names. Recorded sheltered trays use space first. Suggested spaces are provisional. Verify availability with staff.</p>
     <p>Consult <a href="https://agromet.imd.gov.in/" target="_blank" rel="noreferrer">IMD agricultural advice</a> and your local horticulturist before taking action. See <a href="https://epubs.icar.org.in/index.php/IndHort/article/view/142819" target="_blank" rel="noreferrer">ICAR’s nursery research</a>.</p>
+    <h3>How pickup planning works</h3>
+    <p>The transport desk subtracts trays held back at the morning inspection. It checks the remaining load against vehicle capacity and compares <a href="https://open-meteo.com/en/docs" target="_blank" rel="noreferrer">Open-Meteo</a> fog and visibility forecasts at the expected time of each stop. The overview shows estimated visibility now at the pickup town.</p>
+    <p>A local fog report pauses pickup sheets for that town. A forecast cannot confirm road safety. Check with the driver before dispatch.</p>
     <small>Your batches and checks stay in this browser. Forecasts refresh about every 15 minutes while visible. No alerts are sent when the page is closed.</small>
   </Panel>
 }

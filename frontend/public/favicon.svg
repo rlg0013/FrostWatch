@@ -1,6 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#10233d"/>
-  <path d="M16 43V21h24l-4 7h9l-5 9h-6v6z" fill="#e8f2ff"/>
-  <path d="M22 27h11l-2 4h-9z" fill="#9dc4f0"/>
-  <circle cx="46" cy="20" r="3" fill="#ffd166"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <defs>
+    <path id="ice" stroke="#2459db" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="M20 2v13m-5.6-9L20 11.4 25.6 6"/>
+  </defs>
+  <use href="#ice"/><use href="#ice" transform="rotate(60 20 20)"/><use href="#ice" transform="rotate(120 20 20)"/><use href="#ice" transform="rotate(180 20 20)"/><use href="#ice" transform="rotate(240 20 20)"/><use href="#ice" transform="rotate(300 20 20)"/>
+  <path d="m20 14 5.2 3v6L20 26l-5.2-3v-6Z" stroke="#2459db" stroke-width="3" stroke-linejoin="round"/>
 </svg>

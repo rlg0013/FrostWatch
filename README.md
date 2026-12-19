@@ -2,13 +2,15 @@
 
 FrostWatch connects two decisions on a winter shift in India. A nursery supervisor checks seedlings overnight and records how many trays to hold in the morning. A transport dispatcher uses that count and checks forecast visibility at the expected time of each stop before drafting a pickup sheet.
 
-### Try the [nursery night watch](http://127.0.0.1:5173/)
+The [overview](http://127.0.0.1:5173/) shows the selected town’s overnight low and current visibility. Select either estimate for its time, source and related workspace. Returning visitors with saved batches see the pickup count for that town.
+
+### Try the [nursery night watch](http://127.0.0.1:5173/?view=nursery)
 
 1. Select the nearest town. The first visit opens Ludhiana, Punjab, using real outdoor air estimates. You can explore without adding any inventory.
 2. Choose a crop and enter your batch name and tray count. Set the covered capacity and preparation time under **Shelter & timing**.
 3. Compare three nights, inspect the queue and verify conditions at tray height. Record actual sheltered trays and a thermometer reading. Copy a crew handoff or download reminders for the selected night.
 4. After 08:00 IST, open **Check log** to record dispatch holds and export checks. Data remains in this browser.
-5. Choose **Plan pickup** beside the matching batch, or switch to **Agri transport** on the homepage. Both views share the pickup town and the same inspection record.
+5. Choose **Plan pickup** beside the matching batch, or switch to **Transport** in the navigation. Both views share the pickup town and the same inspection record.
 
 See [research, operating instructions and commercial pilot plan](docs/NURSERY_PILOT.md). The review temperatures are prompts for inspecting young transplants. FrostWatch cannot diagnose frost damage. The current free weather service is limited to noncommercial use.
 

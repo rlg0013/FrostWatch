@@ -16,8 +16,8 @@ const nearby:Place[]=[
   {id:1278710,name:'Amritsar',state:'Punjab',lat:31.6223,lon:74.8753},
 ]
 
-export function Transport({site,entries,now,changeOrigin,log,watch,batchId,select}:{
-  site:Site;entries:Entry[];now:number;changeOrigin:()=>void;log:()=>void;watch:()=>void;batchId?:string;select:(id:string)=>void
+export function Transport({site,entries,now,log,watch,batchId,select}:{
+  site:Site;entries:Entry[];now:number;log:()=>void;watch:()=>void;batchId?:string;select:(id:string)=>void
 }) {
   const origin=site.place
   const {route,update,failed}=useRoute(origin)
@@ -51,10 +51,8 @@ export function Transport({site,entries,now,changeOrigin,log,watch,batchId,selec
   return <>
     <div className="nw-split nw-intro">
       <div><h1>Seedling pickup desk</h1>
-        <p>Check what can leave the nursery and where winter fog could delay the truck.</p></div>
-      <button className="nw-place" aria-label={'Change pickup town, '+placeName(origin)} onClick={changeOrigin}>
-        <Icon name="pin" size={20}/><span>{placeName(origin)}<small>Pickup town · change</small></span><Icon name="arrow"/>
-      </button>
+        <p>Check which trays can leave {origin.name} and where fog could delay the truck.</p></div>
+      <button className="nw-link" onClick={log}>Review nursery checks →</button>
     </div>
     {failed && <p role="alert" className="nw-warning">Route changes are temporary. Browser storage is unavailable.</p>}
     {linked && <div className="nw-split nw-due">

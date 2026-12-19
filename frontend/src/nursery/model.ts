@@ -13,7 +13,7 @@ export type Entry = {
   covered:number; measured:number|null; held:number|null
 }
 export type Point = { at:number; temp:number }
-export type Weather = { fetched:number; current:Point; hourly:Point[] }
+export type Weather = { fetched:number; current:Point; visibility?:number; hourly:Point[] }
 export type Night = { start:number; end:number; points:Point[]; low:Point; now:number }
 
 export const minute = 60000

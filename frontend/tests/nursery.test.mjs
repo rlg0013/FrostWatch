@@ -23,6 +23,23 @@ const payload=()=>{
       temperature_2m:[15,14,13,12,11.9,11,10,9,8,8,7,7,8,9,10]},
   }
 }
+test('overview visibility uses metres and preserves the night forecast when visibility is missing or invalid',()=>{
+  const raw=payload()
+  raw.current_units.visibility='m'
+  for(const metres of [0,750,9000]){
+    raw.current.visibility=metres
+    assert.equal(readAir(raw,now).visibility,metres)
+  }
+  for(const bad of [undefined,null,-1,Infinity,'1900']){
+    raw.current.visibility=bad
+    assert.equal(readAir(raw,now).visibility,undefined)
+  }
+  raw.current_units.visibility='km'
+  raw.current.visibility=6
+  const air=readAir(raw,now)
+  assert.equal(air.visibility,undefined)
+  assert.equal(outlook(air,now,start).low.temp,7)
+})
 const forecast=()=>readAir(payload(),now)
 const night=outlook(forecast(),now,start)
 const record={place:p,batch:b,at:now,start,covered:30,measured:8.1,outsideLow:7,held:null}

@@ -19,7 +19,7 @@ The [National Horticulture Board's seed and planting material handbook](https://
 
 The dispatcher requests the `prepareSheet` action on a pickup. [AWS Cedar](https://github.com/cedar-policy/cedar) evaluates the policy set in [policy.ts](../frontend/src/transport/policy.ts). A permit for the dispatcher is constrained by explicit forbids for unconfirmed counts, invalid quantities, over-capacity loads, missing checkpoints, incomplete forecasts, low visibility, fog codes and local reports. Expand **AWS Cedar** in the desk to inspect the result and rule identifiers. A missing engine or evaluation error blocks the action. Browser and Node tests use the same rules and version of the engine.
 
-This is local decision support for drafting a document. The browser is not a trusted authorization boundary. A production service would authenticate users, evaluate policies on the server, and reserve trays transactionally across dispatchers. The [Cedar license and notice](../frontend/public/cedar-license.txt) accompany the build. The original Delhi shuttle stack is separate. No AWS deployment is required to run this workflow.
+This is local decision support for drafting a document. The browser is not a trusted authorization boundary. A production service would authenticate users, evaluate policies on the server, and reserve trays transactionally across dispatchers. The [Cedar license and notice](../frontend/public/cedar-license.txt) accompany the build. The scheduled weather cache uses AWS. Local development can run directly against Open-Meteo.
 
 The selected town coordinates go to Open-Meteo. Routes, capacities and holds stay in this browser under a per-origin key. External order references, confirmed quantities and sheets are temporary. A copy action writes to the clipboard only. The [nursery pilot's licensing and privacy limits](NURSERY_PILOT.md) also apply here.
 
@@ -27,7 +27,7 @@ The selected town coordinates go to Open-Meteo. Routes, capacities and holds sta
 
 For [Winter Hacks](https://www.wemakedevs.org/aws/winter), tell one overnight-to-morning story. Show the batch, the morning hold count, the same batch in transport, and a pickup request denied when it exceeds vehicle capacity. Correct the quantity, expand Cedar's decision and show the draft. This works even on a clear day. Label test records and show real forecast timestamps. For a linked live walkthrough, log a batch check for the preceding night and record the outcome between 08:00 and 16:00 IST. Avoid presenting a controlled weather test as a live incident.
 
-The [event rules](https://www.wemakedevs.org/aws/winter/rules) call for a public repository, a short writeup with AWS use and AI disclosures, and a YouTube demo under three minutes showing AWS in action. Test both links signed out. The existing shuttle-focused submission draft and storyboard need refreshing before submission.
+The [event rules](https://www.wemakedevs.org/aws/winter/rules) call for a public repository, a short writeup with AWS use and AI disclosures, and a YouTube demo under three minutes showing AWS in action. Test both links signed out. See the [nursery demo script](RECORDING_STORYBOARD.md).
 
 ## Pilot question
 

@@ -3,7 +3,7 @@ import type { Entry, Site } from '../nursery/model.ts'
 
 export const visibilityLimit = 1000
 export type Reading = { at:number; metres:number; fog:boolean }
-export type Forecast = { fetched:number; updated:number; readings:Reading[] }
+export type Forecast = { scheduled?:boolean; fetched:number; updated:number; readings:Reading[] }
 export type Stop = { place:Place; offset:number }
 export type Route = { destination?:Place; hours:number; via?:Place; viaHours:number }
 export type Load = { label:string; total:number; held:number|null; ready:number; inspected:boolean }

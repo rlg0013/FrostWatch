@@ -1,3 +1,4 @@
+import {shiftBrief} from '../src/home/brief.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { isAuthorized } from '@cedar-policy/cedar-wasm/nodejs'
@@ -106,4 +107,15 @@ test('pickup sheet shows actual held and leftover quantities with distinct picku
   assert.match(sheet,/Collect · 09:00 · Ludhiana/)
   assert.match(sheet,/Checkpoint · 10:00 · Phagwara/)
   assert.match(sheet,/Deliver · 11:00 · Jalandhar/)
+})
+
+test('shift brief carries real released tray counts, local holds and missing forecast through to dispatch',()=>{
+  const brief=shiftBrief(site,[entry],null,now,slots(undefined,{2:now})[0])
+  assert.match(brief,/95 ready, 15 held/)
+  assert.match(brief,/Local fog hold/)
+  assert.match(brief,/No complete night forecast/)
+  const missing=shiftBrief(site,[],null,now,compare(stops,{},now)[0])
+  assert.match(missing,/Release unconfirmed/)
+  assert.match(missing,/Missing visibility/)
+  assert.doesNotMatch(missing,/95 ready/)
 })

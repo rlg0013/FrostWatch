@@ -35,7 +35,7 @@ export function Nursery() {
   const {now,weather,busy,refresh}=useAir(place,!transport)
   const due=entries.filter(e=>e.held==null && e.start+14*hour<=now).length
   const nights=[0,1,2].map(i=>nightAt(now,i))
-  const start=selected && nights.includes(selected)?selected:nights[0]
+  const start=!home && selected && nights.includes(selected)?selected:nights[0]
   const viewingCurrent=start===nights[0]
   const night=outlook(weather,now,start)
   const work=allocate(site,night,entries,start)
@@ -80,7 +80,9 @@ export function Nursery() {
     <SiteHeader page={page} go={navigate} place={place} changePlace={()=>open('location')} due={due}/>
     <main id="content" className={home?'home-main':'site-container'} tabIndex={-1}>
       {(failed||blocked) && <p className="nw-warning" role="alert">Browser storage unavailable or unreadable. Changes here will be lost when you leave. Export checks before closing.</p>}
-      {home?<Home site={site} entries={entries} night={outlook(weather,now,nights[0])} now={now}
+      {home?<Home key={place.id} add={add} pickup={pickup}
+        check={batch=>open({kind:'check',batch,start:nights[0]})}
+        outcome={entry=>open({kind:'outcome',entry})} site={site} entries={entries} night={outlook(weather,now,nights[0])} now={now}
         weather={weather} busy={busy} refresh={refresh} go={navigate}/>:
       transport?<Transport key={place.id+'-'+pickupMorning(now)} site={site} entries={entries} now={now}
         batchId={loadId} select={focusLoad}
@@ -112,7 +114,7 @@ export function Nursery() {
           </section>}
         <div className="nw-source">
           <small>{weather && now-weather.current.at<=hour/2?'Now '+weather.current.temp+'°C at '+time(weather.current.at)+' IST · ':''}
-            Open-Meteo outdoor estimate · {site.lead} min preparation · Verify at tray height</small>
+            Open-Meteo · {weather?.scheduled?'Scheduled':'Outdoor estimate'} · {site.lead} min preparation · Verify at tray height</small>
           <button onClick={refresh} disabled={busy} className="nw-link"><Icon name="refresh" size={15}/>Refresh</button>
         </div>
         {!site.batches.length && references}
@@ -126,7 +128,7 @@ export function Nursery() {
         </div>
       </>}
     </main>
-    <SiteFooter go={navigate} method={()=>open('method')}/>
+    <SiteFooter method={()=>open('method')}/>
     {modal==='location' && <CityPicker recent={sites.map(s=>s.place)} close={close}
       choose={p=>{select(undefined);focusLoad(undefined);save(switchSite(book,p))}}/>}
     {modal==='method' && <Method close={close}/>}

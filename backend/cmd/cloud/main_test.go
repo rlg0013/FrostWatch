@@ -65,7 +65,7 @@ func TestGatewayAndProcessor(t *testing.T) {
 		t.Fatal("partial send reported success")
 	}
 	send := func(body string) error {
-		return process(store)(ctx, events.SQSEvent{Records: []events.SQSMessage{{Body: body}}})
+		return process(store, cache{})(ctx, events.SQSEvent{Records: []events.SQSMessage{{Body: body}}})
 	}
 	if send("{}") == nil {
 		t.Fatal("bad message acknowledged")

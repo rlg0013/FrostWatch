@@ -18,6 +18,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -45,10 +46,13 @@ func (p publisher) Enqueue(ctx context.Context, batch []domain.Observation) erro
 	}
 	return nil
 }
-func process(store app.Store) func(context.Context, events.SQSEvent) error {
+func process(store app.Store, farm cache) func(context.Context, events.SQSEvent) error {
 	return func(ctx context.Context, event events.SQSEvent) error {
 		if len(event.Records) != 1 {
 			return errors.New("expected one message")
+		}
+		if id, ok := strings.CutPrefix(event.Records[0].Body, prefix); ok {
+			return farm.refresh(ctx, id)
 		}
 		o, err := domain.DecodeObservationJSON([]byte(event.Records[0].Body))
 		if err != nil {
@@ -76,18 +80,19 @@ func main() {
 	weatherClient := weather.NewClient(http.DefaultClient, time.Now)
 	if mode == "ingest" {
 		q := publisher{sqs.NewFromConfig(cfg), required("QUEUE_URL")}
-		lambda.Start(func(ctx context.Context) error { return app.Ingest(ctx, weatherClient, q) })
+		lambda.Start(q.schedule)
 		return
 	}
-	store, err := dynamostore.NewStore(dynamodb.NewFromConfig(cfg), required("TABLE"))
+	farm := cache{dynamodb.NewFromConfig(cfg), required("TABLE")}
+	store, err := dynamostore.NewStore(farm.db, farm.table)
 	if err != nil {
 		log.Fatal("invalid store")
 	}
 	switch mode {
 	case "processor":
-		lambda.Start(process(store))
+		lambda.Start(process(store, farm))
 	case "api":
-		api := app.API{Store: store, Queue: publisher{sqs.NewFromConfig(cfg), required("QUEUE_URL")}, Weather: weatherClient, TokenHash: required("TOKEN_HASH"), Origin: required("ORIGIN")}
+		api := app.API{Farm: farm.get, Store: store, Queue: publisher{sqs.NewFromConfig(cfg), required("QUEUE_URL")}, Weather: weatherClient, TokenHash: required("TOKEN_HASH"), Origin: required("ORIGIN")}
 		lambda.Start(httpadapter.NewV2(api).ProxyWithContext)
 	default:
 		log.Fatal("invalid mode")

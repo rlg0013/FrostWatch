@@ -34,7 +34,7 @@ The manual describes chilling after prolonged cold exposure. One low hour cannot
 
 The app requests the current and four days of hourly air temperatures to cover three full nights. It verifies units, time zone and recent estimate time. Missing or repeated hourly points invalidate the affected night. When the forecast is unavailable, real checks can still be recorded. Refresh runs while visible, normally every 15 minutes with faster retries on failure. There is no background monitoring after closing the page.
 
-The [India directory and supplemental search](INDIA_PLANNER.md) are shared. Forecast requests expose the selected town coordinates. Batch labels, observations and outcomes stay in this browser under `frostwatch.nurseries.v1`. Use a single browser and tab for the pilot. Clearing site data removes these records. Avoid customer names and other personal data in labels, exports and messages. The old planner and Delhi API have separate data stores.
+The [India directory and supplemental search](INDIA_PLANNER.md) are shared. Forecast requests expose the selected town coordinates. Batch labels, observations and outcomes stay in this browser under `frostwatch.nurseries.v1`. Use a single browser and tab for the pilot. Clearing site data removes these records. Avoid customer names and other personal data in labels, exports and messages. Scheduled forecasts use public town identifiers. No batch records go to AWS.
 
 ## Testing the business
 

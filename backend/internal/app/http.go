@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -23,6 +24,7 @@ var invalid = errors.New("invalid request")
 var runID = regexp.MustCompile("^run-[a-f0-9]{32}$")
 
 type API struct {
+	Farm      func(context.Context, string) (any, error)
 	Store     Store
 	Queue     Publisher
 	Weather   Forecast
@@ -103,6 +105,9 @@ func (a API) route(r *http.Request) (any, error) {
 		if s != "provider" && !runID.MatchString(s) {
 			return nil, invalid
 		}
+	}
+	if id, ok := strings.CutPrefix(r.URL.Path, "/nursery/weather/"); ok && r.Method == "GET" && a.Farm != nil && len(q) == 0 {
+		return a.Farm(ctx, id)
 	}
 	switch r.Method + " " + r.URL.Path {
 	case "GET /health":

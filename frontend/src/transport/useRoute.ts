@@ -4,7 +4,7 @@ import type { Place } from '../planner/model'
 import type { Route, Forecast } from './model'
 import { getVisibility } from './weather'
 
-type Settings = Route & { capacity:string; holds?:Record<number,number> }
+type Settings = Route & { pickupAt?:number; capacity:string; holds?:Record<number,number> }
 function loadSettings(key:string):Settings {
   const empty={hours:2,viaHours:1,capacity:''}
   try {
@@ -25,6 +25,7 @@ export function useRoute(origin:Place) {
   const [failed,warn]=useState(false)
   function update(patch:Partial<Settings>) {
     const value={...route,...patch}
+    if ('destination' in patch || 'via' in patch || 'hours' in patch || 'viaHours' in patch) delete value.pickupAt
     if (value.hours<=1) value.via=undefined
     value.viaHours=Math.max(1,Math.min(value.viaHours,value.hours-1))
     set(value)

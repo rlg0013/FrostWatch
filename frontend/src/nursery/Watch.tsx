@@ -25,7 +25,7 @@ export function Plant({crop}:{crop:Crop}) {
   </svg>
 }
 
-function Curve({night,threshold}:{night:Night;threshold:number}) {
+export function Curve({night,threshold}:{night:Night;threshold:number}) {
   const [cursor,choose]=useState<number>()
   const {points,low}=night
   const focus=points.find(p=>p.at===cursor)??low
@@ -35,16 +35,16 @@ function Curve({night,threshold}:{night:Night;threshold:number}) {
   const x=(i:number)=>20+460*(points[i].at-points[0].at)/(night.end-points[0].at)
   const line=points.map((p,i)=>x(i)+','+y(p.temp)).join(' ')
   return <div className="nw-curve">
-    <div><strong>Outdoor temperature</strong><span>{focus===low?'Low · ':''}{time(focus.at)}　{focus.temp}°C</span></div>
+    <div><strong>Outdoor temperature</strong><span className={focus===low?'curve-low':''}>{focus===low?'Low · ':''}{time(focus.at)}　{focus.temp}°C</span></div>
     <div className="nw-plot">
       <svg viewBox="0 0 500 130" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id="air-fill" x1="0" x2="0" y1="0" y2="100%">
-          <stop stopColor="#61e5d2" stopOpacity=".34"/><stop offset="1" stopColor="#61e5d2" stopOpacity="0"/>
+          <stop stopColor="var(--area,#61e5d2)" stopOpacity=".34"/><stop offset="1" stopColor="var(--area,#61e5d2)" stopOpacity="0"/>
         </linearGradient></defs>
-        {[20,62,104].map(level=><path key={level} d={'M0 '+level+'h500'} stroke="#ffffff18"/>)}
+        {[20,62,104].map(level=><path key={level} d={'M0 '+level+'h500'} stroke="var(--grid,#ffffff18)"/>)}
         <polygon points={'20,130 '+line+' 480,130'} fill="url(#air-fill)"/>
-        <path d={'M0 '+y(threshold)+'h500'} stroke="#ffcb78" strokeDasharray="5 5" strokeWidth="1.5"/>
-        <polyline points={line} stroke="#85eedb" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+        <path d={'M0 '+y(threshold)+'h500'} stroke="var(--limit,#ffcb78)" strokeDasharray="5 5" strokeWidth="1.5"/>
+        <polyline points={line} stroke="var(--trace,#85eedb)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
       </svg>
       {points.map((p,i)=><button key={p.at} style={{left:x(i)/5+'%',top:y(p.temp)/1.3+'%'}}
         aria-label={stamp(p.at)+' IST, '+p.temp+' degrees Celsius'} aria-pressed={p===focus}

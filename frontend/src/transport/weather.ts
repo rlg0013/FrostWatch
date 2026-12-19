@@ -1,4 +1,4 @@
-import { request } from '../planner/data.ts'
+import { forecastFor } from '../nursery/feed.ts'
 import { hour, nextHour, type Place } from '../planner/model.ts'
 import type { Forecast } from './model.ts'
 
@@ -28,7 +28,5 @@ export function parseVisibility(raw:Payload,now:number):Forecast {
   return {updated:c.time*1000,fetched:now,readings}
 }
 export async function getVisibility(place:Place,signal:AbortSignal) {
-  const params=new URLSearchParams({latitude:String(place.lat),longitude:String(place.lon),
-    current:'visibility',hourly:'visibility,weather_code',forecast_days:'3',timezone:'Asia/Kolkata',timeformat:'unixtime'})
-  return parseVisibility(await request('https://api.open-meteo.com/v1/forecast?'+params,signal),Date.now())
+  return forecastFor(place,signal,parseVisibility)
 }

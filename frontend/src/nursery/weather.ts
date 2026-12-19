@@ -1,4 +1,4 @@
-import { request } from '../planner/data.ts'
+import { forecastFor } from '../nursery/feed.ts'
 import { hour, nextHour, type Place } from '../planner/model.ts'
 import { minute, type Point, type Weather } from './model.ts'
 
@@ -24,7 +24,5 @@ export function readAir(raw:Payload,now:number):Weather {
   return {current:{at:current.time*1000,temp:current.temperature_2m},visibility,hourly:points,fetched:now}
 }
 export async function getAir(place:Place,signal:AbortSignal) {
-  const query=new URLSearchParams({latitude:String(place.lat),longitude:String(place.lon),
-    current:'temperature_2m,visibility',hourly:'temperature_2m',timeformat:'unixtime',timezone:'Asia/Kolkata',forecast_days:'4'})
-  return readAir(await request('https://api.open-meteo.com/v1/forecast?'+query,signal),Date.now())
+  return forecastFor(place,signal,readAir)
 }

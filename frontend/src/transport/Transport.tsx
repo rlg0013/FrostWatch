@@ -9,12 +9,7 @@ import { useRoute, useVisibility } from './useRoute'
 import { Release } from './Release'
 import './transport.css'
 
-const nearby:Place[]=[
-  {id:1268782,name:'Jalandhar',state:'Punjab',lat:31.3256,lon:75.5792},
-  {id:1259827,name:'Phagwara',state:'Punjab',lat:31.2245,lon:75.7739},
-  {id:1274746,name:'Chandigarh',state:'Chandigarh',lat:30.7363,lon:76.7884},
-  {id:1278710,name:'Amritsar',state:'Punjab',lat:31.6223,lon:74.8753},
-]
+import {nearby} from './hubs'
 
 export function Transport({site,entries,now,log,watch,batchId,select}:{
   site:Site;entries:Entry[];now:number;log:()=>void;watch:()=>void;batchId?:string;select:(id:string)=>void
@@ -25,7 +20,7 @@ export function Transport({site,entries,now,log,watch,batchId,select}:{
   const {destination,via,hours}=route
   const [picker,pick]=useState<'destination'|'via'>()
   const [reporting,report]=useState<{town:Place;logged:number|null;morning:number}>()
-  const [chosen,choose]=useState<number>()
+  const choose=(pickupAt:number)=>update({pickupAt})
   const [reference,name]=useState('')
   const [external,count]=useState('')
   const [requested,request]=useState('')
@@ -40,7 +35,7 @@ export function Transport({site,entries,now,log,watch,batchId,select}:{
   const stops=checkpoints(origin,route)
   const slots=compare(stops,data,now,route.holds)
   const first=slots.find(s=>s.match)
-  const slot=slots.find(s=>s.at===chosen)??first??slots[0]
+  const slot=slots.find(s=>s.at===route.pickupAt)??first??slots[0]
   const fetched=Object.values(data).map(v=>v.fetched)
   const checked=fetched.length?Math.min(...fetched):0
   const missing=!busy && slot.points.some(p=>!p.sample)
@@ -65,18 +60,18 @@ export function Transport({site,entries,now,log,watch,batchId,select}:{
       <div className="ft-inputs">
         <div><label htmlFor="ft-drop">Drop-off town</label>
           <button id="ft-drop" onClick={()=>pick('destination')}><Icon name="pin"/>{destination?placeName(destination):'Search India'}<Icon name="arrow"/></button></div>
-        <label>Planned travel time<select value={hours} onChange={e=>{update({hours:Number(e.target.value)});choose(undefined)}}>
+        <label>Planned travel time<select value={hours} onChange={e=>{update({hours:Number(e.target.value)})}}>
           {[1,2,3,4,5,6].map(n=><option key={n} value={n}>{n} hour{n===1?'':'s'}</option>)}
         </select></label>
         {destination && hours>1 && <div><label htmlFor="ft-via">En-route checkpoint</label>
           <button id="ft-via" onClick={()=>pick('via')}>{via?placeName(via):'+ Add a town'}</button></div>}
-        {via && <label>Reach checkpoint<select value={route.viaHours} onChange={e=>{update({viaHours:Number(e.target.value)});choose(undefined)}}>
+        {via && <label>Reach checkpoint<select value={route.viaHours} onChange={e=>{update({viaHours:Number(e.target.value)})}}>
           {Array.from({length:hours-1},(_,i)=><option key={i} value={i+1}>After {i+1} h</option>)}
         </select></label>}
       </div>
-      {via && <button className="nw-link" onClick={()=>{update({via:undefined});choose(undefined)}}>Remove checkpoint</button>}
+      {via && <button className="nw-link" onClick={()=>{update({via:undefined})}}>Remove checkpoint</button>}
       {!destination && origin.id===1264728 && <div className="ft-nearby"><small>Choose a destination</small>
-        {nearby.map(p=><button key={p.id} onClick={()=>{update({destination:p});choose(undefined)}}>{p.name}</button>)}</div>}
+        {nearby.map(p=><button key={p.id} onClick={()=>{update({destination:p})}}>{p.name}</button>)}</div>}
       <div className="ft-summary">
         <div className="nw-split"><h2 aria-live="polite">{title}</h2>
           {first && first!==slot && <button onClick={()=>choose(first.at)}>First match · {time(first.at)}</button>}
@@ -164,6 +159,6 @@ export function Transport({site,entries,now,log,watch,batchId,select}:{
     </Panel>}
     {picker && <CityPicker title={picker==='via'?'Choose an en-route checkpoint':'Choose a drop-off town'}
       recent={origin.id===1264728?nearby:[]} exclude={[origin,...(picker==='via' && destination?[destination]:picker==='destination' && via?[via]:[])]}
-      choose={p=>{update({[picker]:p});pick(undefined);choose(undefined)}} close={()=>pick(undefined)}/>}
+      choose={p=>{update({[picker]:p});pick(undefined)}} close={()=>pick(undefined)}/>}
   </>
 }

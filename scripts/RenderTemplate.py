@@ -24,8 +24,9 @@ def render(uri):
     template = (root / "infrastructure/cloud.yaml").read_text(encoding="utf8")
     source = yaml_parse(template.replace("../backend/dist/cloud.zip", uri))
     result = transform(source, {}, LocalPolicies())
-    if result["Resources"]["IngestTimer"]["Properties"]["State"] != "DISABLED":
-        raise ValueError("Expected the scheduler to remain disabled")
+    timer = result["Resources"]["IngestTimer"]["Properties"]
+    if timer["State"] == "ENABLED" and not timer.get("EndDate"):
+        raise ValueError("Bound the nursery schedule before enabling it")
     return result
 
 

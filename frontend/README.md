@@ -1,6 +1,6 @@
 # FrostWatch dashboard
 
-The overview at `/` connects Nursery (`/?view=nursery`), Check log (`/?view=log`) and [Transport](../docs/AGRI_TRANSPORT.md). All three share a browser-local record book. The pickup desk at `/?view=transport` loads the Cedar WebAssembly module on demand. A build must serve the generated assets, including the WASM file. Run `npm.cmd ci` after updating dependencies. Use `npm.cmd test`, `npm.cmd run lint` and `npm.cmd run build` for verification.
+The operations dashboard opens at `/` and uses the Go API. For the public build set VITE_API_BASE_URL and optionally VITE_DEMO_SCOPE to an existing public replay scope. The agricultural overview at `/?view=agri` connects Nursery (`/?view=nursery`), Check log (`/?view=log`) and [Transport](../docs/AGRI_TRANSPORT.md). All three share a browser-local record book. The pickup desk at `/?view=transport` loads the Cedar WebAssembly module on demand. A build must serve the generated assets, including the WASM file. Run `npm.cmd ci` after updating dependencies. Use `npm.cmd test`, `npm.cmd run lint` and `npm.cmd run build` for verification.
 
 The [nursery night watch](../docs/NURSERY_PILOT.md) needs the frontend and a network connection. Run `npm.cmd ci` and `npm.cmd run dev` in this folder. Its city directory is bundled locally. Weather and supplemental search use the public Open-Meteo endpoints. The planner never requests operator credentials.
 

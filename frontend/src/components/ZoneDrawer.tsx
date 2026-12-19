@@ -11,9 +11,12 @@ import {
   sourceLabel,
   timeLabel,
 } from '../format'
-import type { Evaluation, Zone } from '../types'
+import { Trends } from '../Operations'
+import type { Evaluation, Zone, Incident } from '../types'
 
 interface ZoneDrawerProps {
+  related: Incident[]
+  inspect:(id:string)=>void
   zone: Zone
   detail: Zone | null
   history: Evaluation[] | null
@@ -44,6 +47,7 @@ function ReadingFacts({ evaluation }: { evaluation: Evaluation }) {
 }
 
 export function ZoneDrawer({
+  related,inspect,
   zone,
   detail,
   history,
@@ -61,7 +65,7 @@ export function ZoneDrawer({
     <Drawer titleId="zone-drawer-title" closeLabel="Close stop detail" onClose={onClose}>
       <div className="drawer-body">
         <header className="drawer-heading">
-          <p className="eyebrow">Stop detail · {display.zoneId}</p>
+          <p className="eyebrow">Zone detail · {display.zoneId}</p>
           <h2 id="zone-drawer-title">{display.name}</h2>
           <p className="muted small">
             Illustrative campus point · {display.latitude.toFixed(4)}, {display.longitude.toFixed(4)}
@@ -160,8 +164,11 @@ export function ZoneDrawer({
           </p>
         </section>
 
+        <section className="drawer-section"><h3>Associated incidents</h3>
+          {related.length===0?'No incidents in this view.':related.map(i=><button key={i.incidentId} className="button button-quiet" onClick={()=>inspect(i.incidentId)}>{shortId(i.incidentId)} · {i.status} ↗</button>)}</section>
         <section className="drawer-section" aria-labelledby="zone-history-heading">
           <h3 id="zone-history-heading">Observation history · newest 20</h3>
+          {history && <Trends history={history}/>}
           {history === null && loading && <p className="muted">Loading history…</p>}
           {history !== null && history.length === 0 && (
             <p className="empty-note">No observations recorded for {display.name} yet.</p>

@@ -1,3 +1,6 @@
+import { Board, Lab } from './Operations'
+import { pages, type Page } from './pages'
+import './operations.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, createApi, type ApiAdapter } from './api'
 import { DeskTools } from './components/DeskTools'
@@ -9,16 +12,11 @@ import {
   PROVIDER_SCOPE,
   describeError,
   formatIST,
-  formatRelative,
   formatTemperature,
   formatVisibility,
   formatWind,
   isAbortError,
   isStaleProvider,
-  severityClass,
-  shortId,
-  sourceLabel,
-  timeLabel,
 } from './format'
 import type { Evaluation, Incident, Severity, Zone } from './types'
 
@@ -87,125 +85,8 @@ function snapshotFingerprints(zones: Zone[] | null): Record<string, string | nul
   return result
 }
 
-function zoneName(zones: Zone[] | null, zoneId: string): string {
-  return zones?.find((zone) => zone.zoneId === zoneId)?.name ?? zoneId
-}
-
-function activeCaseCount(incidents: Incident[] | null, zoneId: string): number {
-  return (incidents ?? []).filter(
-    (incident) => incident.zoneId === zoneId && incident.status !== 'RESOLVED',
-  ).length
-}
-
-function StopRow({
-  zone,
-  rank,
-  cases,
-  isSimulation,
-  scenarioStepTime,
-  nowMs,
-  onOpen,
-}: {
-  zone: Zone
-  rank: number
-  cases: number
-  isSimulation: boolean
-  scenarioStepTime: string | null
-  nowMs: number
-  onOpen: (zoneId: string) => void
-}) {
-  const latest = zone.latest
-  const stale = Boolean(
-    latest && latest.source === 'provider' && isStaleProvider(latest.observedAt, nowMs),
-  )
-  let freshness = 'No reading'
-  if (latest) {
-    if (isSimulation) {
-      const onCurrentStep =
-        scenarioStepTime !== null && Date.parse(latest.observedAt) >= Date.parse(scenarioStepTime)
-      freshness = onCurrentStep ? 'Current scenario step' : 'Earlier scenario step'
-    } else {
-      freshness = stale ? 'Stale' : formatRelative(latest.observedAt, nowMs)
-    }
-  }
-
-  return (
-    <li className={`stop-row stop-rank-${rank}`}>
-      <div className="stop-main">
-        <span className="rank-badge" aria-label={`Rank ${rank}`}>
-          #{rank}
-        </span>
-        <div>
-          <h3>{zone.name}</h3>
-          <p className="stop-id">Stop {zone.zoneId}</p>
-        </div>
-      </div>
-
-      <div className="stop-risk">
-        <span className={`severity-badge ${severityClass(latest?.severity ?? null)}`}>
-          {latest ? latest.severity : 'NO READING'}
-        </span>
-        <span className="score tabular">
-          {latest ? latest.riskScore : '—'}
-          <span className="score-denom"> / 100</span>
-        </span>
-        <div className="score-track" aria-hidden="true">
-          <span style={{ width: `${latest ? latest.riskScore : 0}%` }} />
-        </div>
-      </div>
-
-      <dl className="stop-metrics">
-        <div>
-          <dt>Visibility</dt>
-          <dd className="tabular">{latest ? formatVisibility(latest.visibilityMeters) : '—'}</dd>
-        </div>
-        <div>
-          <dt>Temp / wind</dt>
-          <dd className="tabular">
-            {latest
-              ? `${formatTemperature(latest.temperatureCelsius)} · ${formatWind(latest.windSpeedKmh)}`
-              : '—'}
-          </dd>
-        </div>
-        <div>
-          <dt>Freshness / source</dt>
-          <dd>
-            <span className="metric-primary">
-              {latest ? sourceLabel(latest.source) : 'No source'}
-            </span>
-            <span className={`metric-sub ${stale ? 'stale-text' : ''}`}>{freshness}</span>
-          </dd>
-        </div>
-        <div>
-          <dt>Active cases</dt>
-          <dd className="tabular">{cases}</dd>
-        </div>
-        <div>
-          <dt>{latest ? timeLabel(latest.source, 'Last observation') : 'Last observation'}</dt>
-          <dd className="tabular">
-            {latest ? (
-              formatIST(latest.observedAt)
-            ) : (
-              <span className="muted">No reading yet</span>
-            )}
-          </dd>
-        </div>
-      </dl>
-
-      <button
-        type="button"
-        className="button button-quiet row-detail-button"
-        onClick={() => onOpen(zone.zoneId)}
-        aria-label={`View ${zone.name} details`}
-      >
-        Details
-      </button>
-    </li>
-  )
-}
-
+const showcase = import.meta.env.VITE_DEMO_SCOPE ?? ''
 const resumeKey = 'frostwatch.lastRun.' + (import.meta.env.VITE_API_BASE_URL || 'loopback')
-
 function lastRun() {
   try {
     const id = sessionStorage.getItem(resumeKey)
@@ -216,6 +97,7 @@ function lastRun() {
 }
 
 function App({ onOverview }: { onOverview: () => void }) {
+  const [page,show]=useState<Page>('Overview')
   const [savedRun, setSavedRun] = useState(lastRun)
   function rememberRun(id: string | null) {
     if (adapterRef.current?.kind !== 'live') return
@@ -727,6 +609,7 @@ function App({ onOverview }: { onOverview: () => void }) {
   const handleIncidentAction = async (status: 'ACKNOWLEDGED' | 'RESOLVED') => {
     const incidentId = selectedIncidentIdRef.current
     if (!incidentId) return
+    if(status==='RESOLVED' && !window.confirm('Resolve this incident? This closes the record permanently.'))return
     const actionName = status === 'ACKNOWLEDGED' ? 'acknowledge' : 'resolve'
     if (!beginAction(actionName)) return
     const currentAdapter = adapterRef.current
@@ -816,24 +699,25 @@ function App({ onOverview }: { onOverview: () => void }) {
     void loadIncidentDetail(scopeRef.current, incidentId)
   }
 
-  const resumeReplay = async () => {
-    if (!savedRun || !adapter || actionInFlightRef.current) return
+  const resumeReplay = async (run = savedRun) => {
+    if (!run || !adapter || actionInFlightRef.current) return
     actionInFlightRef.current = true
     setPendingAction('resume')
     setFeedback(null)
     try {
       const signal = AbortSignal.timeout(15000)
-      const savedZones = await adapter.getZones(savedRun, signal)
-      const step = replayPosition(savedRun, savedZones)
+      const savedZones = await adapter.getZones(run, signal)
+      const step = replayPosition(run, savedZones)
       if (!step) {
-        rememberRun(null)
-        setFeedback({ kind: 'info', text: 'No readings found for the saved run. Start a new replay.' })
+        if(run!==showcase)rememberRun(null)
+        setFeedback({ kind: 'info', text: 'No readings found for that run.' })
         return
       }
-      const savedCases = await adapter.getIncidents(savedRun, signal)
-      setRunScope(savedRun)
+      const savedCases = await adapter.getIncidents(run, signal)
+      if(run===showcase)show('Overview')
+      setRunScope(run)
       setScenarioStep(step)
-      switchScope(savedRun, { zones: savedZones, incidents: savedCases })
+      switchScope(run, { zones: savedZones, incidents: savedCases })
       if (!allZonesAtStep(savedZones, step)) {
         setPollNotice('This step is incomplete. Refresh or repeat the step to finish it.')
       }
@@ -852,6 +736,7 @@ function App({ onOverview }: { onOverview: () => void }) {
     switchScope(PROVIDER_SCOPE)
   }
 
+  const recorded = Boolean(showcase) && scope===showcase
   const isSimulation = scope !== PROVIDER_SCOPE
   const scenarioStepTime = scenarioStep >= 1 ? (FOG_STEPS[scenarioStep]?.time ?? null) : null
   const stepReady = scenarioStep >= 1 ? allZonesAtStep(zones, scenarioStep) : false
@@ -933,25 +818,24 @@ function App({ onOverview }: { onOverview: () => void }) {
 
   return (
     <>
+      <div className="ops">
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
-      <header className="app-header">
-        <div className="header-inner">
-          <div className="brand-group">
-            <span className="brand-mark" aria-hidden="true">
-              F
-            </span>
-            <div>
-              <p className="eyebrow header-eyebrow">Delhi · campus shuttle desk</p>
-              <h1>FrostWatch</h1>
-            </div>
-          </div>
-          <p className="header-note">
-            Compare three fictional stops and follow weather problems until they’re resolved.
-          </p>
-          <button className="button button-quiet" type="button" onClick={onOverview}>← Weather overview</button>
-          <div className="token-field header-token">
+      <header className="opsbar">
+        <div className="opwidth top">
+          <strong><img src="/favicon.svg" width="30" alt=""/> FrostWatch</strong>
+          <nav>{pages.map(p=><button key={p} aria-current={page===p?'page':undefined} onClick={()=>show(p)}>{p}</button>)}</nav>
+          <a href="/?view=agri">Agriculture ↗</a>
+          <button onClick={onOverview}>Planner ↗</button>
+        </div>
+      </header>
+      <main id="main-content" className="opwidth">
+        <div className="intro">
+          <div><p className="eyebrow">Infrastructure risk monitoring　 /　 Delhi · Demo network</p>
+          <h1>{page==='Overview'?'Operations overview':page}</h1>
+          <p>Track fog, cold and wind across three shuttle zones. Scores of 50 or more open incidents for operator review.</p></div>
+          {!recorded && <div className="token-field header-token">
             <label htmlFor="header-token">Operator token</label>
             <input
               id="header-token"
@@ -964,13 +848,12 @@ function App({ onOverview }: { onOverview: () => void }) {
               spellCheck={false}
               placeholder="Memory only"
             />
-            <span className="muted small">Only needed to make changes</span>
-          </div>
+            <span className="muted small">Required for changes only</span>
+          </div>}
         </div>
-      </header>
-
-      <main id="main-content" className="work-surface">
-        <div className="container">
+        {recorded && page==='Scenario lab' && <p>Return to provider mode below to start your own run.</p>}
+        {page==='Scenario lab'&&<Lab step={isSimulation?scenarioStep:0}/>}
+        <div>
           {adapterError && (
             <div className="state-panel state-error" role="alert">
               <p className="eyebrow">Startup error</p>
@@ -998,8 +881,12 @@ function App({ onOverview }: { onOverview: () => void }) {
 
               <section className="control-bar" aria-label="Data mode and scenario controls">
                 <div className="control-summary">
-                  <p className="eyebrow">{isSimulation ? 'Fog simulation' : 'Delhi · weather estimates'}</p>
-                  {isSimulation && scenarioStepTime ? (
+        <div className="connection">
+          <span>{adapterError||loadError?'○ API unavailable':adapter?.kind==='fixture'?'◇ Synthetic fixtures':!zones?'Connecting…':'● API connected'}</span>
+          <span>{isSimulation?'Simulated fog · scenario time':'Open-Meteo · saved estimates'}</span>
+
+        </div>
+                  {recorded?<p className="small">Recorded replay · read only. Inspect North Gate and the incident below.</p>:isSimulation && scenarioStepTime ? (
                     <>
                       <div className="control-title-row">
                         <strong>{FOG_STEPS[scenarioStep].label}</strong>
@@ -1011,7 +898,7 @@ function App({ onOverview }: { onOverview: () => void }) {
                           'Next up — ' + FOG_STEPS[scenarioStep + 1].label.toLowerCase() + ' in five simulated minutes.'}</p>
                     </>
                   ) : (
-                    <p className="muted small">Refresh to check saved readings. Fetch new weather or start a separate fog simulation with an operator token.</p>
+                    <p className="muted small">Refresh reads saved data. Fetch weather queues new observations.</p>
                   )}
                 </div>
 
@@ -1033,16 +920,20 @@ function App({ onOverview }: { onOverview: () => void }) {
                         onClick={() => void handleProviderRefresh()}
                         disabled={controlsBusy || loading}
                       >
-                        {pendingAction === 'ingest' ? 'Queueing…' : 'Refresh provider readings'}
+                        {pendingAction === 'ingest' ? 'Queueing…' : 'Fetch weather'}
                       </button>
                       <button
                         type="button"
                         className="button button-primary"
-                        onClick={() => void submitReplay(1, null, 'start')}
+                        onClick={() => page==='Scenario lab'?void submitReplay(1, null, 'start'):show('Scenario lab')}
                         disabled={controlsBusy || loading}
                       >
-                        {pendingAction === 'fog' ? 'Starting…' : 'Start fog replay'}
+                        {page!=='Scenario lab'?'▷　Scenario lab':pendingAction === 'fog' ? 'Starting…' : 'Start fog replay'}
                       </button>
+                      {adapter.kind==='live' && runPattern.test(showcase) && <button className="button button-secondary"
+                        disabled={controlsBusy||loading} onClick={()=>void resumeReplay(showcase)}>
+                        View recorded incident ↗
+                      </button>}
                       {savedRun && adapter?.kind === 'live' && (
                         <button type="button" className="button button-quiet" disabled={controlsBusy || loading}
                           onClick={() => void resumeReplay()}>
@@ -1054,6 +945,7 @@ function App({ onOverview }: { onOverview: () => void }) {
 
                   {isSimulation && (
                     <>
+                      {!recorded && <>
                       {scenarioStep < 3 ? (
                         <button
                           type="button"
@@ -1063,11 +955,7 @@ function App({ onOverview }: { onOverview: () => void }) {
                         >
                           {pendingAction === 'fog' ? 'Queueing…' : `Next step · ${scenarioStep + 1}`}
                         </button>
-                      ) : (
-                        <button type="button" className="button button-primary" disabled>
-                          Next step · complete
-                        </button>
-                      )}
+                      ) : null}
                       <button
                         type="button"
                         className="button button-secondary"
@@ -1083,7 +971,7 @@ function App({ onOverview }: { onOverview: () => void }) {
                         disabled={controlsBusy || loading}
                       >
                         {pendingAction === 'fog' ? 'Starting…' : 'New fog run'}
-                      </button>
+                      </button></>}
                       <button
                         type="button"
                         className="button button-quiet"
@@ -1142,7 +1030,7 @@ function App({ onOverview }: { onOverview: () => void }) {
                   <p>
                     <strong>Stale provider readings.</strong>{' '}
                     {staleZones.map((zone) => zone.name).join(', ')}{' '}
-                    {staleZones.length === 1 ? 'is' : 'are'} older than 30 minutes. Refresh before
+                    {staleZones.length === 1 ? 'is' : 'are'} older than 30 minutes. Fetch weather before
                     relying on {staleZones.length === 1 ? 'it' : 'them'}.
                   </p>
                 </div>
@@ -1173,164 +1061,17 @@ function App({ onOverview }: { onOverview: () => void }) {
                 </div>
               )}
 
-              {!loading && zones && (
-                <>
-                  <section
-                    className={`priority-banner priority-${(priority.severity ?? 'none').toLowerCase()}`}
-                    aria-live="polite"
-                    aria-label="What matters now"
-                  >
-                    <div className="priority-copy">
-                      <p className="eyebrow">What matters now</p>
-                      <h2>{priority.headline}</h2>
-                      <p>{priority.detail}</p>
-                    </div>
-                    {priority.severity && (
-                      <div className="route-compare">
-                        <p className="eyebrow">Current risk · 50 opens a case</p>
-                        {zones.map(z => (
-                          <button key={z.zoneId} type="button" onClick={() => openZoneDrawer(z.zoneId)}
-                            aria-label={z.name + (z.latest ? ' score ' + z.latest.riskScore : ' no reading') + ', see details'}>
-                            <span>{z.name}</span>
-                            <span className="route-track">
-                              <span data-level={z.latest?.severity} style={{width: (z.latest?.riskScore ?? 0) + '%'}}/>
-                            </span>
-                            <strong>{z.latest?.riskScore ?? '—'}</strong>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </section>
-
-                  {adapter && zones.length > 0 && incidents && (
-                    <DeskTools key={scope} scope={scope} adapter={adapter} zones={zones}
-                      incidents={incidents} disabled={controlsBusy || Boolean(loadError)}
-                      onOpen={() => setFeedback(null)} />
-                  )}
-
-                  <div className="desk-grid">
-                    <section className="panel stop-panel" aria-labelledby="stops-heading">
-                      <div className="panel-heading">
-                        <div>
-                          <p className="eyebrow">Compared by current risk</p>
-                          <h2 id="stops-heading">Stop conditions</h2>
-                        </div>
-                        <p className="muted small">50 points opens a case</p>
-                      </div>
-                      <ol className="stop-list">
-                        {rankedZones.map((zone, index) => (
-                          <StopRow
-                            key={zone.zoneId}
-                            zone={zone}
-                            rank={index + 1}
-                            cases={activeCaseCount(incidents, zone.zoneId)}
-                            isSimulation={isSimulation}
-                            scenarioStepTime={scenarioStepTime}
-                            nowMs={nowMs}
-                            onOpen={openZoneDrawer}
-                          />
-                        ))}
-                      </ol>
-                    </section>
-
-                    <section className="panel incident-panel" aria-labelledby="incidents-heading">
-                      <div className="panel-heading">
-                        <div>
-                          <p className="eyebrow">Active first, then recently resolved</p>
-                          <h2 id="incidents-heading">Incident feed</h2>
-                        </div>
-                        <span className="chip">
-                          {activeIncidents.length} active
-                        </span>
-                      </div>
-
-                      {incidents === null && loading && (
-                        <p className="empty-note">Loading incidents…</p>
-                      )}
-                      {incidents !== null && incidents.length === 0 && (
-                        <div className="empty-note">
-                          <p>No cases for this view.</p>
-                          <p className="muted small">
-                            A case stays open until
-                            acknowledged and resolved.
-                          </p>
-                        </div>
-                      )}
-                      {incidents !== null && incidents.length > 0 && (
-                        <ul className="incident-list">
-                          {incidents.map((incident) => {
-                            const incidentZoneName = zoneName(zones, incident.zoneId)
-                            return (
-                              <li key={incident.incidentId} className="incident-list-item">
-                                <article
-                                  className={`incident-card ${
-                                    incident.status === 'RESOLVED' ? 'incident-resolved' : ''
-                                  }`}
-                                >
-                                  <div className="incident-topline">
-                                    <h3>{incidentZoneName}</h3>
-                                    <span
-                                      className={`status-badge status-${incident.status.toLowerCase()}`}
-                                    >
-                                      {incident.status}
-                                    </span>
-                                  </div>
-                                  <div className="incident-riskline">
-                                    <span className="small">Last trigger</span>
-                                    <span
-                                      className={`severity-badge ${severityClass(incident.evidence.severity)}`}
-                                    >
-                                      {incident.evidence.severity}
-                                    </span>
-                                    <span className="tabular incident-score">
-                                      {incident.evidence.riskScore} / 100
-                                    </span>
-                                  </div>
-                                  <p className="incident-time">
-                                    {timeLabel(incident.evidence.source)}:{' '}
-                                    {formatIST(incident.evidence.observedAt)}
-                                  </p>
-                                  <p className="muted small">
-                                    Updated {formatIST(incident.updatedAt)} · rev {incident.revision}
-                                  </p>
-                                  <p className="muted small mono" title={incident.incidentId}>
-                                    Case {shortId(incident.incidentId)}
-                                  </p>
-                                  <button
-                                    type="button"
-                                    className="button button-quiet incident-button"
-                                    onClick={() => openIncidentDrawer(incident.incidentId)}
-                                    aria-label={`Open case for ${incidentZoneName}`}
-                                  >
-                                    View case
-                                  </button>
-                                </article>
-                              </li>
-                            )
-                          })}
-                        </ul>
-                      )}
-                    </section>
-                  </div>
-                </>
-              )}
+              {zones && incidents && <>
+                <Board key={scope+page} page={page} zones={rankedZones} incidents={incidents} openZone={openZoneDrawer}
+                  openCase={openIncidentDrawer} sim={isSimulation} now={nowMs} summary={priority.headline.replace(/\.?$/,'.')+' '+priority.detail}/>
+                {!!zones.length && <DeskTools key={scope} scope={scope} adapter={adapter} zones={zones}
+                  incidents={incidents} disabled={controlsBusy || Boolean(loadError)} onOpen={() => setFeedback(null)} />}
+              </>}
             </>
           )}
         </div>
       </main>
-
-      <footer className="app-footer">
-        <div className="container footer-inner">
-          <p>
-            FrostWatch is a winter-hack demonstration for fictional campus stops around Delhi. Demo
-            thresholds and simulated fog replay are illustrative, not real operational advice.
-          </p>
-          <p className="muted small">
-            Weather by <a href="https://open-meteo.com/" rel="noreferrer" target="_blank">Open-Meteo</a> (CC BY 4.0). Provider readings are model estimates. Scenario time is labelled separately from
-            recorded API times; all displayed times use IST (UTC+05:30).
-          </p>
-        </div>
-      </footer>
+      <footer className="opwidth">Fictional Delhi zones · Demonstration rules only · Times in IST · Weather by <a href="https://open-meteo.com/">Open-Meteo</a> · <a href="/?view=examples">Winter examples</a></footer>
 
       {feedback && (
         <div
@@ -1353,6 +1094,8 @@ function App({ onOverview }: { onOverview: () => void }) {
 
       {selectedZoneId && zoneForDrawer && (
         <ZoneDrawer
+          related={(incidents??[]).filter(i=>i.zoneId===selectedZoneId)}
+          inspect={id=>{closeZoneDrawer();openIncidentDrawer(id)}}
           zone={zoneForDrawer}
           detail={zoneDetail && zoneDetail.zoneId === selectedZoneId ? zoneDetail : null}
           history={zoneHistory}
@@ -1366,6 +1109,7 @@ function App({ onOverview }: { onOverview: () => void }) {
 
       {selectedIncidentId && (
         <IncidentDrawer
+          readOnly={recorded}
           incident={incidentDetail}
           zone={incidentZone}
           loading={incidentDetailLoading}
@@ -1379,6 +1123,7 @@ function App({ onOverview }: { onOverview: () => void }) {
           onAction={(status) => void handleIncidentAction(status)}
         />
       )}
+      </div>
     </>
   )
 }

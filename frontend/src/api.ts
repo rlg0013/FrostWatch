@@ -137,7 +137,7 @@ export class LiveApi implements ApiAdapter {
       throw new ApiError(
         0,
         'network',
-        `Could not reach the local API at ${this.baseUrl}. Is the backend running?`,
+        `Could not reach the operations API. Check the connection and try again.`,
       )
     }
     return parseResponse<T>(response)

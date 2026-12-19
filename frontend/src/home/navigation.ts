@@ -9,7 +9,7 @@ export function readPage():Page {
 }
 
 export function destination(page:Page) {
-  return page==='home'?'/':'/?view='+page
+  return page==='home'?'/?view=agri':'/?view='+page
 }
 
 export function routeClick(event:MouseEvent<HTMLAnchorElement>,page:Page,go:Navigate) {

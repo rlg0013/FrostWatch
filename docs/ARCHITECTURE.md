@@ -6,7 +6,7 @@ The homepage has two linked browser workflows. The [nursery](NURSERY_PILOT.md) s
 
 ## Delhi shuttle service
 
-On 18 December 2026 the Go backend was deployed to AWS Sydney and verified from a locally served production dashboard. The scheduler remained disabled. The dashboard has no public hosting.
+On 18 December 2026 the Go backend was deployed to AWS Sydney and verified from a locally served production dashboard. The scheduler remained disabled. On 19 December the [Amplify dashboard](https://main.d3oypb9i069hxa.amplifyapp.com/) passed hosted replay and operator verification.
 
 ## Design boundaries
 
@@ -184,7 +184,7 @@ The default overview illustrates trips with a browser-only timeline. The city se
 
 **Verified on AWS.** CloudWatch recorded `incident_updated` and then `noop` for event prefix `7617c9513c`. A consistent DynamoDB read matched the full event ID and score 85. The second submission was deliberate. Autonomous SQS redelivery and dead-letter handling remain untested.
 
-The local dashboard used the live API. Public hosting and scheduled invocation were outside the test. See [recording plan](RECORDING_STORYBOARD.md).
+Hosted verification on 19 December covered the public dashboard and API. Scheduled invocation remains disabled. See [recording plan](RECORDING_STORYBOARD.md).
 
 ## Attribution and limitations
 

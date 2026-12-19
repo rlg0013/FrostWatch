@@ -23,6 +23,7 @@ interface IncidentDrawerProps {
   onTokenChange: (value: string) => void
   onClose: () => void
   onRetry: () => void
+  readOnly: boolean
   onAction: (status: 'ACKNOWLEDGED' | 'RESOLVED') => void
 }
 
@@ -92,6 +93,7 @@ export function IncidentDrawer({
   onTokenChange,
   onClose,
   onRetry,
+  readOnly,
   onAction,
 }: IncidentDrawerProps) {
   const resolvedRef = useRef<HTMLParagraphElement>(null)
@@ -169,7 +171,7 @@ export function IncidentDrawer({
             </section>
 
             <section className="drawer-section" aria-labelledby="briefing-heading">
-              <h3 id="briefing-heading">Briefing</h3>
+              <h3 id="briefing-heading">Operational briefing</h3><p className="muted small">Generated from recorded evidence by deterministic rules. AI is not enabled.</p>
               <p className="briefing-text">{incident.briefing}</p>
             </section>
 
@@ -222,7 +224,7 @@ export function IncidentDrawer({
 
             <section className="drawer-section action-section" aria-labelledby="case-action-heading">
               <h3 id="case-action-heading">Operator action</h3>
-              {isResolved ? (
+              {readOnly ? <p>Recorded demonstration. Start a separate run in Scenario lab to manage an incident.</p> : isResolved ? (
                 <p ref={resolvedRef} tabIndex={-1} className="resolved-notice">
                   Case resolved. No further actions are available.
                 </p>

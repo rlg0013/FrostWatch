@@ -250,3 +250,13 @@ Added an overview at `/` with a three-step explanation of how a cold night at a 
 The nursery and pickup scene is an AI-generated illustration made with OpenAI ImageGen and encoded as WebP. It does not depict the selected town or current weather. The process diagrams and logo are SVG. DM Sans and Newsreader are self-hosted with their SIL Open Font License files.
 
 Frontend lint, TypeScript, production builds and all 35 Node tests passed. In Chrome the local production preview loaded live Ludhiana estimates. Checked homepage layout at widths from 320 to 2560 pixels, navigation, deep links, keyboard access, the town picker, weather failure and recovery. An isolated browser with a controlled clock and forecast recorded 55 trays, held 5 after inspection, verified 50 on the pickup sheet and blocked release after a local fog report. The preview on 127.0.0.1:5173 retains the separate desk configuration. No public release or AWS changes.
+
+## 2026-12-19 Hosted operations dashboard
+
+The root route now opens the Delhi incident workflow. Agriculture remains at /?view=agri alongside the planner and examples. Added severity distribution, ranked readings, time-based trends, incident filtering, scenario guidance and processing status. The backend contract is unchanged.
+
+Published the production Vite assets to [Amplify Hosting](https://main.d3oypb9i069hxa.amplifyapp.com/) in Sydney. CloudFormation reused the existing template and protected operator parameter, changing WebOrigin to the Amplify origin. UPDATE_COMPLETE. API, Ingest and Processor Lambda configurations were active, DynamoDB on demand was active, SQS mapping enabled, both queues empty at inspection and the scheduler disabled. The Free account plan remained active.
+
+Go tests and vet, 35 frontend tests, lint and production compilation passed. Chrome against the public URL verified provider ingestion, isolated replay, duplicate step, acknowledgement at 50, escalation to 85, recovery at 0 and manual resolution. Verified a separate recorded simulation in read-only mode, search, filters, history, all navigation tabs at 320–1440 px, agriculture, tool drawers and retry after an intercepted 503. See docs/screens.
+
+Local development now needs the local Go API. No Bedrock integration, ingestion timestamp, worker-health endpoint, scheduled-run test, automatic redelivery test or DLQ fault injection. The recorded run is read-only in this UI. API writes still require operator authentication.

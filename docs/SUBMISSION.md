@@ -1,6 +1,6 @@
 # FrostWatch submission draft
 
-Draft for owner review. On 18 December 2026 the Go backend was deployed to AWS Sydney and verified from a locally served production dashboard. The scheduler remained disabled. The dashboard has no public hosting.
+Draft for owner review. On 18 December 2026 the Go backend was deployed to AWS Sydney and verified from a locally served production dashboard. The scheduler remained disabled. On 19 December the [Amplify dashboard](https://main.d3oypb9i069hxa.amplifyapp.com/) passed hosted replay and operator verification.
 
 ## Short writeup
 
@@ -12,7 +12,7 @@ The local path is verified: Go tests, provider-adapter tests, DynamoDB adapter t
 
 **AWS role.** I deployed the Go API behind API Gateway in Sydney. Replay and manual weather ingestion enqueue readings in SQS. A Lambda processor evaluates them and uses conditional DynamoDB transactions to persist observations and update cases. CloudWatch recorded `incident_updated` and then `noop` for event prefix `7617c9513c`. A consistent DynamoDB read matched the full event ID and score 85. The second submission was deliberate. Autonomous SQS redelivery and dead-letter handling remain untested.
 
-**Limitations.** This is an illustrative dispatch aid. Provider readings are model estimates. The local UI used a deployed backend. The scheduled ingest function remains disabled and the local race detector was unavailable.
+**Limitations.** This is an illustrative dispatch aid. Provider readings are model estimates. The hosted UI uses the deployed backend. The scheduled ingest function remains disabled and the local race detector was unavailable.
 
 **AI tool disclosure.** I used DeepSeek through OpenCode and OpenAI Codex for implementation, review, tests and documentation. Codex also performed the approved AWS deployment and live verification. Incident briefings use deterministic rules.
 

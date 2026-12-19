@@ -38,11 +38,11 @@ export function SiteFooter({go,method}:{go:Navigate;method:()=>void}) {
   return <footer className="site-footer">
     <div className="site-container">
       <div className="site-foot-nav">
-        <a href="/" aria-label="FrostWatch overview" onClick={e=>routeClick(e,'home',go)}><Mark/></a>
+        <a href="/?view=agri" aria-label="FrostWatch overview" onClick={e=>routeClick(e,'home',go)}><Mark/></a>
         <nav aria-label="More tools">
           <a href="/?view=nursery" onClick={e=>routeClick(e,'nursery',go)}>Nursery watch</a>
           <a href="/?view=transport" onClick={e=>routeClick(e,'transport',go)}>Transport desk</a>
-          <a href="/?view=planner">Work planner ↗</a>
+          <a href="/">Operations ↗</a><a href="/?view=planner">Work planner ↗</a>
           <button onClick={method}>Sources & assumptions</button>
         </nav>
       </div>

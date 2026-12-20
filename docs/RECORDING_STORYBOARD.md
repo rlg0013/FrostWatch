@@ -1,61 +1,69 @@
-# FrostWatch | Recording script
+# FrostWatch demo script — follow these clicks
 
-Aim for 2 minutes 35 seconds. Read the quoted lines and use the directions between them for screen cues.
+This is a screen recording of the [live website](https://main.d3oypb9i069hxa.amplifyapp.com/). Aim for about 2½ minutes. The words in quotation marks are what you say out loud. Everything else tells you what to click. The numbers below are **made-up demo examples**, so say that clearly in the video.
 
-Open the [live app](https://main.d3oypb9i069hxa.amplifyapp.com/) in a fresh private window and the [architecture diagram](ARCHITECTURE.md) in another tab. Use Ludhiana. Wait for weather to load. Keep the address bar visible and hide personal tabs and notifications. Use the same window throughout the demo.
+## Before you press Record
 
-### 0:00–0:18 | Daily plan
+1. Open the [live website](https://main.d3oypb9i069hxa.amplifyapp.com/) in a private or incognito browser window. Wait until the weather appears. If it starts in another town, select **Ludhiana**.
+2. Open the [architecture page](ARCHITECTURE.md) in a second tab and scroll to its diagram. You will show it at the end.
+3. Keep both tabs in the same window. Practise the clicks below once. Open a new private window for the actual recording so your practice batch is gone.
 
-> Imagine a nursery in Ludhiana with 55 trays of capsicum seedlings and a truck booked for Jalandhar. After a cold night, would you send all 55? FrostWatch helps the grower decide what to inspect and the dispatcher decide what can actually go on the truck.
+## Record the video
 
-### 0:18–0:48 | Select Capsicum and point to the overnight forecast
+### 1. Show the homepage
 
-> Here’s the latest weather update for Ludhiana. This line shows how cold it could get overnight. I can compare that with the crop’s review point and see when the team should check the seedlings. A town forecast can’t tell me what happened inside a particular tray. Someone still has to inspect it.
+Point at the weather timestamp and the overnight temperature. Say:
 
-Enter **Demo A** under **Batch or bed name**, set **Number of trays** to **55** and click **Save batch**.
+> “This is FrostWatch. A vegetable nursery in Ludhiana has seedlings to protect tonight and a truck going to Jalandhar tomorrow. The weather helps the grower plan a check. The morning inspection tells the driver how many trays can leave.”
 
-> These are sample counts. I’ve saved 55 trays, but the crew hasn’t released them for pickup yet.
+### 2. Add an example nursery batch
 
-### 0:48–1:12 | Set drop-off → Jalandhar → Plan pickup
+Click **Capsicum** if you need to choose a crop. Open **Nursery** and click the button to add a batch. Type **Demo A** in **Batch or bed name**. Type **55** in **Number of trays**. Leave the suggested temperature as it is and click **Save batch**. Say:
 
-Point to departure and arrival visibility, then the pending nursery batch under **Pickup source**.
+> “These are example numbers. I’ve added a batch of 55 trays. It still needs an inspection, so FrostWatch does not treat all 55 as ready for the truck.”
 
-> Now I’m the dispatcher. Fog can clear at the nursery while conditions are still poor at the destination. I can compare departure times and see the forecast at arrival. Even with good visibility, Demo A is still waiting for inspection.
+If you do not see **Nursery**, return to the homepage and use the top navigation. You do not need to fill in shelter details for this short demo.
 
-### 1:12–1:50 | Show the one-tray error
+### 3. Set the destination
 
-Select **External nursery**. Enter **DEMO-01**, **50** supplier-confirmed trays, **55** vehicle capacity and **51** trays on this pickup. Wait for the forecasts. Expand **AWS Cedar · View checks**.
+Return to the **Daily plan** homepage. Click **Set drop-off**, choose **Jalandhar**, then click **Plan pickup**. Point at the visibility figures for departure and arrival. Say:
 
-> To show a completed check today, I’ll use a separate supplier example. Suppose their grower inspected 55 trays and held five back. They’ve confirmed 50. Our truck has room for 55. Watch what happens when I ask for 51.
+> “Now the dispatcher can check fog at the nursery and at the destination. The local batch is still waiting for inspection.”
 
-Pause on **Deny** and point at the two counts.
+### 4. Show why the pickup is blocked
 
-> The truck has space, but the supplier hasn’t released that extra tray. Cedar catches the mistake before I can create a pickup sheet.
+On the **Transport** page, set **Pickup source** to **External nursery**. This is a separate example of a supplier who has already confirmed their trays. Fill the fields exactly like this:
 
-### 1:50–2:10 | Change 51 to 50
+| Field on screen | Type |
+| --- | --- |
+| External pickup reference | DEMO-01 |
+| Supplier-confirmed trays | 50 |
+| Vehicle capacity (trays) | 55 |
+| Trays on this pickup | 51 |
 
-If allowed, click **Create pickup sheet** and show **Copy for driver**.
+Wait a few seconds for the weather and checks to finish. Click **AWS Cedar · View checks**. Point at the denied pickup and say:
 
-> I’ll correct the load to 50. The checks pass, and here’s the sheet I can copy for the driver. The dispatcher reviews it before sharing. Nothing gets sent automatically.
+> “For this separate example, the grower inspected 55 trays and held five back. The supplier confirmed 50. The truck has space for 55, but I requested 51. FrostWatch blocks that extra tray.”
 
-If a hold remains, show the reason and use this line instead.
+### 5. Correct the number
 
-> The count is correct now, but this check still blocks the sheet. I can review the reason and look at another pickup time. A correct count alone can’t clear the hold.
+Change **Trays on this pickup** from **51** to **50**. Wait for the checks.
 
-### 2:10–2:38 | Show AWS on screen
+- If **Create pickup sheet** becomes clickable, click it and show the sheet. Say, “At 50 trays, the checks pass. The dispatcher can copy this sheet for the driver.”
+- If **Create pickup sheet** stays grey, point to the reason shown on screen. Say, “The count is fixed, but today's weather still blocks this pickup. The dispatcher can review the reason and choose another time.”
 
-Switch to the rendered architecture diagram. Trace the path from EventBridge to DynamoDB, then return to the weather timestamp on the live Amplify site.
+Either outcome is a valid demo. Do not claim that a pickup is safe when the site shows a hold.
 
-> AWS Amplify hosts FrostWatch. Every 15 minutes, EventBridge Scheduler triggers a Lambda function that queues five towns through SQS. Go workers fetch Open-Meteo forecasts and store them in DynamoDB. The app reads them through API Gateway. The nursery records stay in this browser, and Cedar checks the pickup here. That’s how the morning truck gets a count the grower can stand behind.
+### 6. Show the AWS diagram
 
-## Upload
+Switch to the second tab with the [architecture diagram](ARCHITECTURE.md). Point across the diagram as you say:
 
-**YouTube title** — FrostWatch | From cold-night nursery checks to fog-aware pickups | AWS Winter Hacks
+> “AWS Amplify hosts the website. Every 15 minutes, EventBridge starts a weather update. Lambda and SQS process the towns. DynamoDB stores the latest forecasts, and API Gateway serves them to the app. Cedar checks the pickup. That connects the nursery's inspected count with the morning transport decision.”
 
-**Description**
+Stop recording. Trim any long pauses. Keep the finished video **under three minutes**.
 
-FrostWatch helps Indian vegetable nurseries and dispatchers plan seedling pickups after cold nights. This demo uses live weather estimates and sample tray counts to show why a 55-tray truck can still be one tray over the limit at 51.
+## Upload the recording
 
-[Live demo](https://main.d3oypb9i069hxa.amplifyapp.com/) · [Source](https://github.com/rlg0013/FrostWatch) · [Commit history](https://github.com/rlg0013/FrostWatch/commits/main/)
+Use this YouTube title: **FrostWatch | Nursery cold-night checks and morning pickups | AWS Winter Hacks**
 
-Keep the finished video under three minutes. Upload as public or unlisted, test the link signed out, and include it with the repository and [writeup](SUBMISSION.md).
+In the description, briefly explain that the tray numbers are examples and include the [live website](https://main.d3oypb9i069hxa.amplifyapp.com/) and [GitHub repository](https://github.com/rlg0013/FrostWatch). Set the video to **Unlisted** or **Public**. Open its link in an incognito window to check it works. Submit that video link, the GitHub link and the [short write-up](SUBMISSION.md).

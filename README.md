@@ -1,32 +1,58 @@
 # FrostWatch
 
-[Open the daily plan](https://main.d3oypb9i069hxa.amplifyapp.com/) · [Three-minute walkthrough](docs/RECORDING_STORYBOARD.md) · [How the system works](docs/ARCHITECTURE.md)
+### Know which seedlings need attention tonight. Know what the truck can carry tomorrow.
 
-FrostWatch helps vegetable nurseries in India decide which seedling trays to check before a cold night and how many to send with the morning truck. A carrier can compare fog and visibility along the route before drafting a pickup sheet.
+[Live app](https://main.d3oypb9i069hxa.amplifyapp.com/) · [Demo script](docs/RECORDING_STORYBOARD.md) · [Architecture](docs/ARCHITECTURE.md) · [Submission write-up](docs/SUBMISSION.md)
 
-![Daily nursery forecast and pickup times](docs/screens/daily.png)
+![Daily nursery and pickup plan](docs/screens/daily.png)
 
-## Follow a batch
+## Why it exists
 
-1. Choose a town. The daily plan shows the first cold check, overnight low and visibility by pickup hour. Choose a drop-off to include the forecast at arrival.
-2. Add a real batch under **Nursery**. Set the crop, number of trays, available shelter and preparation time. Check conditions at tray height and record actual shelter. The crew handoff supports English, Hindi and Punjabi.
-3. After 08:00 IST, record the number held under **Inspections**. For example, holding five of 55 trays releases 50. A missing inspection leaves the batch unconfirmed.
-4. In **Transport**, choose the same batch, set the vehicle capacity and compare departure times. The saved destination and hour carry through from the daily plan. Cedar checks the draft against the release count, capacity, missing estimates, fog codes, low visibility and local holds.
-5. Copy the shift brief for the team. Separately, a pickup sheet requires the dispatch checks to pass. No messages are sent automatically.
+A cold night can leave a vegetable nursery with fewer healthy trays than its morning pickup order assumes. Fog can also disrupt the planned journey. FrostWatch connects weather, actual nursery inspections and the number of trays the truck can collect.
 
-[See the nursery](docs/screens/nursery.png) · [See transport](docs/screens/transport.png) · [Nursery research](docs/NURSERY_PILOT.md) · [Pickup research](docs/AGRI_TRANSPORT.md)
+## From nursery to truck
 
-## Weather and data
+1. **Prepare.** Choose an Indian town and crop. Review the overnight low, crop review point and suggested check time. Add a batch with its tray count, shelter capacity and preparation time.
+2. **Inspect.** Record how many trays are held back after the night. Holding five of 55 leaves 50 available. Uninspected batches remain unconfirmed.
+3. **Dispatch.** Choose a destination and pickup hour. Compare visibility at the nursery and arrival, then enter the confirmed count and vehicle capacity. Cedar checks the draft before the pickup sheet becomes available.
 
-EventBridge Scheduler runs every 15 minutes for Ludhiana, Jalandhar, Phagwara, Chandigarh and Amritsar. A Go Lambda queues five fixed town jobs. Workers fetch four days of Open-Meteo estimates and replace a single DynamoDB snapshot per town. API Gateway serves the latest snapshots. The site refreshes while visible and switches to direct weather requests for other towns or when scheduled data is unavailable. Missing forecasts are shown explicitly.
+The shift brief summarizes the work. Crew handoffs support English, Hindi and Punjabi. Drivers receive a copyable pickup sheet after the checks pass. Nothing is sent automatically.
 
-The shift brief uses recorded inputs and deterministic checks. Amazon Bedrock denied inference on the current account. No AI service generates the brief. Weather estimates and crop thresholds support review only. Verify actual conditions and local advisories before acting.
+![Nursery batch planning](docs/screens/nursery.png)
 
-Batches, inspections and saved route settings are local to the browser and origin. Use one browser and tab for the handoff. Clearing site data removes the records. There is no cross-device sync, transactional stock reservation or background notification delivery.
+![Transport and pickup checks](docs/screens/transport.png)
 
-## Local development
+| Question | FrostWatch response |
+| --- | --- |
+| Which trays need attention? | Shows the forecast beside crop review points and preparation time. |
+| How many trays are ready? | Uses the recorded inspection count and leaves uninspected batches pending. |
+| Can the truck take this load? | Checks supplier release, vehicle capacity and forecast visibility. |
+| What does the driver need? | Generates a copyable pickup sheet when checks pass. |
 
-Use Node 24 or later with npm. From the repository root in PowerShell run
+## How AWS fits
+
+```mermaid
+flowchart LR
+  S[EventBridge Scheduler] --> I[Go ingestion Lambda]
+  I --> Q[SQS jobs]
+  Q --> W[Go worker Lambda]
+  W --> O[Open-Meteo]
+  W --> D[(DynamoDB snapshots)]
+  D --> A[Go API Lambda and API Gateway]
+  A --> F[React on AWS Amplify]
+  F --> B[Browser nursery records]
+  B --> C[Cedar pickup checks]
+```
+
+Five pickup towns receive scheduled weather every 15 minutes, including Ludhiana and Jalandhar. Other Indian locations use direct Open-Meteo requests. The site refreshes while visible and shows missing forecasts explicitly. Read the [architecture notes](docs/ARCHITECTURE.md) for details.
+
+## Try it
+
+Open the [live app](https://main.d3oypb9i069hxa.amplifyapp.com/) and follow the [three-minute demo](docs/RECORDING_STORYBOARD.md). It uses clearly labelled example counts. Requesting 51 trays from a supplier who released only 50 is blocked. Current weather can trigger additional holds.
+
+## Run locally
+
+Node.js 24 or later, npm, Go 1.25 and internet access are needed.
 
 ```powershell
 Set-Location frontend
@@ -34,10 +60,22 @@ npm.cmd ci
 npm.cmd run dev -- --host 127.0.0.1 --port 5173
 ```
 
-Open [the local site](http://127.0.0.1:5173/). Leave VITE_API_BASE_URL unset to use direct weather. Internet access is required. The hosted API accepts the Amplify origin. Run npm.cmd test, npm.cmd run lint and npm.cmd run build. For the AWS worker use Go 1.25 and run go test ./... and go vet ./... from backend.
+Open [localhost:5173](http://127.0.0.1:5173/). Leave `VITE_API_BASE_URL` unset for direct weather requests. Run the checks with:
 
-## Release and limits
+```powershell
+Set-Location frontend
+npm.cmd test
+npm.cmd run lint
+npm.cmd run build
+Set-Location ../backend
+go test ./...
+go vet ./...
+```
 
-See [architecture and release notes](docs/ARCHITECTURE.md) and [verification log](docs/BUILD_LOG.md). The active schedule has an end date before the current Free plan expires. Check the account and remaining credit before extending it.
+Research and verification appear in the [nursery pilot](docs/NURSERY_PILOT.md), [transport research](docs/AGRI_TRANSPORT.md) and [build log](docs/BUILD_LOG.md).
 
-Weather by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). This pilot uses the [noncommercial API](https://open-meteo.com/en/pricing). Review terms before commercial use. Place data adapted from [GeoNames](https://www.geonames.org/). DM Sans, Newsreader and Cedar notices ship with the build. The nursery scene is an AI-generated illustration. DeepSeek and OpenAI Codex assisted with software development, review and testing.
+## Pilot limits and credits
+
+Nursery records, inspections and saved route settings stay in one browser. Clearing site data removes them. There is no account sync, stock reservation or automatic notification delivery. The shift brief uses deterministic rules because Amazon Bedrock inference was unavailable on this account. This is a noncommercial pilot. Weather estimates and crop thresholds support review. Check actual conditions at tray height and local road advisories before acting.
+
+Weather comes from [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) through its [noncommercial API](https://open-meteo.com/en/pricing). Places are adapted from [GeoNames](https://www.geonames.org/). The build includes DM Sans, Newsreader and Cedar notices. The nursery scene is AI-generated. DeepSeek via OpenCode and OpenAI Codex assisted development, review and testing.

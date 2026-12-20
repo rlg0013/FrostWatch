@@ -19,3 +19,6 @@ frontend/.vite/
 *.local
 .DS_Store
 Thumbs.db
+
+# Private project planning
+.frostwatch-planning/

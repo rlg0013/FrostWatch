@@ -10,6 +10,20 @@
 
 A cold night can leave a vegetable nursery with fewer healthy trays than its morning pickup order assumes. Fog can also disrupt the planned journey. FrostWatch connects weather, actual nursery inspections and the number of trays the truck can collect.
 
+## Research behind FrostWatch
+
+**Why count trays instead of individual plants?** The [National Horticulture Board handbook, PDF pp. 38–39](https://nhb.gov.in/guideline/handbook_of_seed_and_planting_material_testing_manuals.pdf#page=38) describes specialist nurseries raising vegetable seedlings in trays under protective structures and supplying them to farmers. A tray is a unit that both the nursery worker and the driver can count. FrostWatch uses it for shelter space, inspection results and vehicle capacity.
+
+| Question | Published evidence | How it shaped the pilot |
+| --- | --- | --- |
+| When should the crew check young plants? | [Rani Lakshmi Bai Central Agricultural University, Table 4.3, PDF p. 93](https://rlbcau.ac.in/pdf/compendium.pdf#page=93) lists night growing ranges by crop after seedlings emerge. | The lower end prompts a check. The [crop settings](frontend/src/nursery/model.ts) start at 10°C for tomato and brinjal and 12°C for capsicum and cucumber. Growers can adjust them. |
+| Why connect inspection to collection? | The [Himachal Pradesh nursery development plan, PDF p. 27](https://hpshiva.hp.gov.in/cms/media/dgjlkod4/nursery-development-action-plan-report.pdf#page=27) discusses timely transport and careful loading of young plants. | The grower records how many trays must stay behind. The [pickup checks](frontend/src/transport/policy.ts) compare the requested load with the remaining count and vehicle space. |
+| Why check fog at both ends? | [NHAI’s winter fog measures](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2204143) address reduced highway visibility. | FrostWatch compares forecasts at departure and expected arrival. A local fog report can keep a pickup on hold even if the forecast looks clear. |
+
+**How to read the evidence.** These sources informed the design. A cold hour prompts an inspection and cannot establish plant damage. The dispatch rules are pilot choices. The 55-tray order below is a worked example. We have yet to measure whether FrostWatch reduces losses or missed collections.
+
+**What a field trial would measure.** Compare forecasts with readings taken beside the seedlings, count missed and unnecessary checks, then compare planned and collected quantities against the nursery’s order book. See the [nursery research and trial plan](docs/NURSERY_PILOT.md) and the [transport research and visibility rules](docs/AGRI_TRANSPORT.md).
+
 ## From nursery to truck
 
 ### A concrete morning
